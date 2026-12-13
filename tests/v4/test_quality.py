@@ -75,6 +75,8 @@ def test_choose_clip(monkeypatch, pick):
     shown = pick(1)
     assert quality.choose_clip('slug') == 'https://clips/720.mp4'
     assert shown[0] == ['1080p60', '720p']
+    assert quality.choose_clip('slug', '720p') == 'https://clips/720.mp4'
+    assert quality.choose_clip('slug', 'missing') == 'https://clips/1080.mp4'
 
 
 def test_play_route_with_choose_plays_the_rendition(monkeypatch, pick):
@@ -84,6 +86,18 @@ def test_play_route_with_choose_plays_the_rendition(monkeypatch, pick):
     router.run([url.split('?')[0], '1', '?' + url.split('?')[1]])
     succeeded, li = xbmcplugin.RESOLVED[0]
     assert succeeded and li.path == 'https://cdn/720p60.m3u8'
+
+
+@pytest.mark.parametrize(('name', 'address'), [
+    ('720p60', 'https://cdn/720p60.m3u8'),
+    ('Source', 'https://cdn/chunked.m3u8'),
+    ('missing', 'https://usher/master.m3u8'),
+])
+def test_fork_explicit_quality_bookmark_selects_the_named_rendition(monkeypatch, name, address):
+    monkeypatch.setattr(playback, 'live_master', lambda *args: ('https://usher/master.m3u8', MASTER))
+    router.run(['plugin://plugin.video.twitch/', '1', '?mode=play&channel_name=runner&quality=' + name])
+    success, item = xbmcplugin.RESOLVED[0]
+    assert success and item.path == address
 
 
 def test_play_route_cancelled_quietly(monkeypatch, pick):

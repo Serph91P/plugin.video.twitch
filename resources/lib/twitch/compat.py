@@ -138,6 +138,9 @@ def translate(params):
         return 'page', {'desc': {'page': LIST_PAGES[mode]}}
     handler = MODES.get(mode)
     route, args = handler(params) if handler else ('', {})
-    if route == 'play' and params.get('ask', '').lower() == 'true':
-        args['quality'] = 'choose'
+    if route == 'play':
+        if params.get('ask', '').lower() == 'true':
+            args['quality'] = 'choose'
+        elif params.get('quality'):
+            args['quality'] = params['quality']
     return route, args

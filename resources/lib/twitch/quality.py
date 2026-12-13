@@ -59,11 +59,22 @@ def _pick(options):
     return options[picked]
 
 
-def choose_from(master):
-    """The address of the rendition the viewer picks from a master playlist's text; None when it has none
-    to choose from."""
+def _preferred(options, preference):
+    """The viewer's choice or an older bookmark's quality name, when it is offered."""
+    if not options:
+        return None
+    if preference == 'choose':
+        return _pick(options)
+    name = preference.casefold()
+    return next((option for option in options if name in option['name'].casefold()
+                 or (name == 'source' and option.get('source'))), None)
+
+
+def choose_from(master, preference='choose'):
+    """The chosen rendition's address, or None when no rendition matches."""
     options = renditions(master)
-    return _pick(options)['url'] if options else None
+    selected = _preferred(options, preference)
+    return selected['url'] if selected else None
 
 
 def _clip_option(quality, url):
@@ -74,7 +85,7 @@ def _clip_option(quality, url):
             'codec': '', 'source': False, 'url': url}
 
 
-def choose_clip(slug):
-    """The file address of the clip quality the viewer picks."""
+def choose_clip(slug, preference='choose'):
+    """The named or chosen clip quality, falling back to the best file when no name matches."""
     options = [_clip_option(q, url) for q, url in playback.clip_files(slug)]
-    return _pick(options)['url']
+    return (_preferred(options, preference) or options[0])['url']

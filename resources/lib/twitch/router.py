@@ -221,11 +221,11 @@ def _restored_audio(master, undated):
     return (lambda audio_url: url) if url else None
 
 
-def _rewritten(master, choose, live, from_start=False):
+def _rewritten(master, preference, live, from_start=False):
     """The local address of Twitch's master playlist rewritten for Adaptive (manifests), keeping only the
-    rendition the viewer picks when `choose`; None when there is nothing to rewrite. A finished past broadcast
+    rendition the viewer picked or named; None when there is nothing to rewrite. A finished past broadcast
     also gets its muted parts' sound back where it can (not a recording in progress: its playlist still grows)."""
-    keep = quality.choose_from(master) if choose else None
+    keep = quality.choose_from(master, preference) if preference else None
     audio = None if live else manifests.vod_audio_address(master, keep)
     if not live and not from_start:
         audio = _restored_audio(master, undated=audio is not None) or audio
@@ -233,40 +233,39 @@ def _rewritten(master, choose, live, from_start=False):
     return manifests.publish(playlist) if playlist else None
 
 
-def _hls(fetch_master, choose, live, from_start=False):
+def _hls(fetch_master, preference, live, from_start=False):
     """A live stream, past broadcast or recording in progress. `fetch_master(audio_only)` returns the address
     and text. InputStream Adaptive plays it rewritten (manifests: issue #724) while the service serves it;
-    FFmpeg Direct, or Adaptive without the service, Twitch's own. With `choose`, only the rendition the viewer
-    picks."""
+    FFmpeg Direct, or Adaptive without the service, Twitch's own. A chosen or named rendition is kept."""
     player = players.chosen(live)
     if player == players.ADAPTIVE and manifests.wanted():
         _, master = fetch_master(True)
-        url = _rewritten(master, choose, live, from_start)
+        url = _rewritten(master, preference, live, from_start)
         if url:
             return players.stream_item(url, live, from_start, player)
     url, master = fetch_master(False)
-    if choose:
-        url = quality.choose_from(master) or url
+    if preference:
+        url = quality.choose_from(master, preference) or url
     return players.stream_item(url, live, from_start, player)
 
 
 def _playable(params):
     """The resolved item for play/?live=, ?video=, ?from_start= or ?clip=, with &quality=choose to pick the
     quality first; PlaybackError for anything else, quality.Cancelled when the quality list was closed."""
-    choose = params.get('quality') == 'choose'
+    preference = params.get('quality')
     if 'live' in params:
         login = params['live']
-        return _hls(lambda audio_only: playback.live_master(login, audio_only), choose, live=True)
+        return _hls(lambda audio_only: playback.live_master(login, audio_only), preference, live=True)
     if 'video' in params:
         video_id = params['video']
-        return _hls(lambda audio_only: playback.video_master(video_id, audio_only), choose, live=False)
+        return _hls(lambda audio_only: playback.video_master(video_id, audio_only), preference, live=False)
     if 'from_start' in params:
         video_id = playback.recording_id(params['from_start'])
-        return _hls(lambda audio_only: playback.video_master(video_id, audio_only), choose, live=False,
+        return _hls(lambda audio_only: playback.video_master(video_id, audio_only), preference, live=False,
                     from_start=True)
     if 'clip' in params:
         slug = params['clip']
-        return _clip_item(quality.choose_clip(slug) if choose else playback.clip_url(slug))
+        return _clip_item(quality.choose_clip(slug, preference) if preference else playback.clip_url(slug))
     raise playback.PlaybackError('nothing to play')
 
 

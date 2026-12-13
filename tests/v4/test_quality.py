@@ -56,18 +56,16 @@ def pick(monkeypatch):
     return choose
 
 
-def test_choose_rendition_plays_the_one_picked(monkeypatch, pick):
-    monkeypatch.setattr(http, 'request', lambda url, **kw: (200, MASTER.encode()))
+def test_choose_rendition_plays_the_one_picked(pick):
     shown = pick(1)
-    assert quality.choose_rendition('https://usher/master.m3u8') == 'https://cdn/1080p60.m3u8'
+    assert quality.choose_from(MASTER) == 'https://cdn/1080p60.m3u8'
     assert len(shown[0]) == 3
 
 
-def test_closing_the_list_cancels(monkeypatch, pick):
-    monkeypatch.setattr(http, 'request', lambda url, **kw: (200, MASTER.encode()))
+def test_closing_the_list_cancels(pick):
     pick(-1)
     with pytest.raises(quality.Cancelled):
-        quality.choose_rendition('https://usher/master.m3u8')
+        quality.choose_from(MASTER)
 
 
 def test_choose_clip(monkeypatch, pick):
@@ -80,8 +78,7 @@ def test_choose_clip(monkeypatch, pick):
 
 
 def test_play_route_with_choose_plays_the_rendition(monkeypatch, pick):
-    monkeypatch.setattr(playback, 'live_url', lambda login, audio_only=False: 'https://usher/master.m3u8')
-    monkeypatch.setattr(http, 'request', lambda url, **kw: (200, MASTER.encode()))
+    monkeypatch.setattr(playback, 'live_master', lambda login, audio_only=False: ('https://usher/master.m3u8', MASTER))
     pick(2)
     url = router.choose_quality_url(parser.live(STREAM))
     router.run([url.split('?')[0], '1', '?' + url.split('?')[1]])
@@ -90,13 +87,38 @@ def test_play_route_with_choose_plays_the_rendition(monkeypatch, pick):
 
 
 def test_play_route_cancelled_quietly(monkeypatch, pick):
-    monkeypatch.setattr(playback, 'video_url', lambda video_id, audio_only=False: 'https://usher/master.m3u8')
-    monkeypatch.setattr(http, 'request', lambda url, **kw: (200, MASTER.encode()))
+    monkeypatch.setattr(playback, 'video_master',
+                        lambda video_id, audio_only=False: ('https://usher/master.m3u8', MASTER))
     pick(-1)
     url = router.choose_quality_url(parser.video(VIDEO))
     router.run([url.split('?')[0], '1', '?' + url.split('?')[1]])
     assert xbmcplugin.RESOLVED[0][0] is False
     assert not xbmcgui.NOTIFICATIONS
+
+
+@pytest.mark.parametrize('kind,field', [
+    ('live', 'streamPlaybackAccessToken'), ('video', 'videoPlaybackAccessToken'),
+])
+def test_choose_quality_reads_the_master_once(monkeypatch, pick, kind, field):
+    from resources.lib.twitch import gql
+
+    calls = []
+
+    def token(query, **kwargs):
+        calls.append('gql-token')
+        return {field: {'value': 'fixture', 'signature': 'fixture-signature'}}
+
+    def manifest(url, **kwargs):
+        calls.append('hls-master')
+        return 200, MASTER.encode()
+
+    monkeypatch.setattr(gql, 'query', token)
+    monkeypatch.setattr(http, 'request', manifest)
+    pick(1)
+    router.run(['plugin://plugin.video.twitch/play/', '1', '?%s=42&quality=choose' % kind])
+    succeeded, item = xbmcplugin.RESOLVED[0]
+    assert succeeded and item.path == 'https://cdn/1080p60.m3u8'
+    assert calls == ['gql-token', 'hls-master']
 
 
 def test_menu_entry_first_for_playable_items(english):

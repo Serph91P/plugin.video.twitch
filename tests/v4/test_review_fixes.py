@@ -95,7 +95,8 @@ def stream_token(monkeypatch):
 
 def test_no_audio_only_rendition(stream_token, monkeypatch):
     monkeypatch.setattr(http, 'request', lambda url, **kw: (200, b''))
-    query = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(playback.live_url('runner')).query))
+    url, _ = playback.live_master('runner')
+    query = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(url).query))
     assert query['allow_audio_only'] == 'false'
 
 
@@ -103,7 +104,7 @@ def test_offline_channel_says_so(stream_token, monkeypatch, english):
     english(30071)
     monkeypatch.setattr(http, 'request', refuse(404, b'[{"error":"Can not find channel"}]'))
     with pytest.raises(playback.PlaybackError, match='This channel is offline.'):
-        playback.live_url('runner')
+        playback.live_master('runner')
 
 
 def test_poll_token_slow_down(monkeypatch):

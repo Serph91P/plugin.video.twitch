@@ -221,12 +221,10 @@ def _restored_audio(master, undated):
     return (lambda audio_url: url) if url else None
 
 
-def _rewritten(master_url, choose, live, from_start=False):
+def _rewritten(master, choose, live, from_start=False):
     """The local address of Twitch's master playlist rewritten for Adaptive (manifests), keeping only the
     rendition the viewer picks when `choose`; None when there is nothing to rewrite. A finished past broadcast
     also gets its muted parts' sound back where it can (not a recording in progress: its playlist still grows)."""
-    _, body = http.request(master_url)
-    master = body.decode('utf-8', 'replace')
     keep = quality.choose_from(master) if choose else None
     audio = None if live else manifests.vod_audio_address(master, keep)
     if not live and not from_start:
@@ -235,18 +233,20 @@ def _rewritten(master_url, choose, live, from_start=False):
     return manifests.publish(playlist) if playlist else None
 
 
-def _hls(master_url, choose, live, from_start=False):
-    """A live stream, past broadcast or recording in progress. `master_url(audio_only)` is Twitch's master
-    playlist. InputStream Adaptive plays it rewritten (manifests: issue #724) while the service serves it;
+def _hls(fetch_master, choose, live, from_start=False):
+    """A live stream, past broadcast or recording in progress. `fetch_master(audio_only)` returns the address
+    and text. InputStream Adaptive plays it rewritten (manifests: issue #724) while the service serves it;
     FFmpeg Direct, or Adaptive without the service, Twitch's own. With `choose`, only the rendition the viewer
     picks."""
     player = players.chosen(live)
     if player == players.ADAPTIVE and manifests.wanted():
-        url = _rewritten(master_url(True), choose, live, from_start)
+        _, master = fetch_master(True)
+        url = _rewritten(master, choose, live, from_start)
         if url:
             return players.stream_item(url, live, from_start, player)
-    url = master_url(False)
-    url = quality.choose_rendition(url) if choose else url
+    url, master = fetch_master(False)
+    if choose:
+        url = quality.choose_from(master) or url
     return players.stream_item(url, live, from_start, player)
 
 
@@ -256,13 +256,13 @@ def _playable(params):
     choose = params.get('quality') == 'choose'
     if 'live' in params:
         login = params['live']
-        return _hls(lambda audio_only: playback.live_url(login, audio_only), choose, live=True)
+        return _hls(lambda audio_only: playback.live_master(login, audio_only), choose, live=True)
     if 'video' in params:
         video_id = params['video']
-        return _hls(lambda audio_only: playback.video_url(video_id, audio_only), choose, live=False)
+        return _hls(lambda audio_only: playback.video_master(video_id, audio_only), choose, live=False)
     if 'from_start' in params:
         video_id = playback.recording_id(params['from_start'])
-        return _hls(lambda audio_only: playback.video_url(video_id, audio_only), choose, live=False,
+        return _hls(lambda audio_only: playback.video_master(video_id, audio_only), choose, live=False,
                     from_start=True)
     if 'clip' in params:
         slug = params['clip']

@@ -5,7 +5,7 @@ one, whatever the player setting. A live stream or past broadcast is then played
 playlist (which either inputstream add-on plays as it is), a clip from that rendition's file."""
 import xbmcgui
 
-from . import hls, http, kodi, playback
+from . import hls, kodi, playback
 
 CODEC_NAMES = (('av01', 'AV1'), ('hvc1', 'HEVC'), ('hev1', 'HEVC'), ('avc1', 'H.264'))
 SOURCE_GROUP = 'chunked'  # Twitch's name for the rendition that is the broadcaster's own
@@ -64,12 +64,6 @@ def choose_from(master):
     to choose from."""
     options = renditions(master)
     return _pick(options)['url'] if options else None
-
-
-def choose_rendition(master_url):
-    """The playlist address of the rendition the viewer picks from a master playlist."""
-    _, body = http.request(master_url)
-    return choose_from(body.decode('utf-8', 'replace')) or master_url  # nothing to choose from: play it as it is
 
 
 def _clip_option(quality, url):

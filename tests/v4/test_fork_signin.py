@@ -12,7 +12,8 @@ def test_expired_code_is_not_polled(english, monkeypatch):
     monkeypatch.setattr(signin, '_wait', lambda dialog, monitor, seconds: waits.append(seconds) or True)
     sent = []
     monkeypatch.setattr(http, 'request_json', lambda url, **kw: sent.append(url) or {'access_token': 'fixture'})
-    assert signin._poll_until_approved({'device_code': 'fixture-code', 'interval': 5, 'expires_in': 1}, object()) is None
+    code = {'device_code': 'fixture-code', 'interval': 5, 'expires_in': 1}
+    assert signin._poll_until_approved(code, object()) is None
     assert waits == [1]
     assert not sent
     assert len(xbmcgui.NOTIFICATIONS) == 1

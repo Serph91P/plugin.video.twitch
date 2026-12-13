@@ -115,8 +115,8 @@ def twitch(video):
 @pytest.fixture
 def fake_twitch(monkeypatch):
     asked = []
-    monkeypatch.setattr(playback, 'video_url', lambda video_id, audio_only=False: asked.append(audio_only) or
-                        'https://usher/vod/%s.m3u8' % video_id)
+    monkeypatch.setattr(playback, 'video_master', lambda video_id, audio_only=False: asked.append(audio_only) or
+                        ('https://usher/vod/%s.m3u8' % video_id, MASTER))
     monkeypatch.setattr(http, 'request', twitch(DATED))
     monkeypatch.setattr(players, 'stream_item',
                         lambda url, live, from_start=False, player=None: xbmcgui.ListItem(path=url))
@@ -163,9 +163,8 @@ def test_publish_writes_under_the_served_folder():
 @pytest.fixture
 def fake_live(monkeypatch):
     asked = []
-    monkeypatch.setattr(playback, 'live_url',
-                        lambda login, audio_only=False: asked.append(audio_only) or 'https://usher/%s.m3u8' % login)
-    monkeypatch.setattr(http, 'request', lambda url, **kw: (200, MASTER.encode()))
+    monkeypatch.setattr(playback, 'live_master', lambda login, audio_only=False: asked.append(audio_only) or
+                        ('https://usher/%s.m3u8' % login, MASTER))
     monkeypatch.setattr(players, 'stream_item',
                         lambda url, live, from_start=False, player=None: xbmcgui.ListItem(path=url))
     monkeypatch.setattr(manifests, 'wanted', lambda: True)

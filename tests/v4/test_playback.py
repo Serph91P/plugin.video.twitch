@@ -28,7 +28,8 @@ def usher(monkeypatch):
 
 
 def test_live_url(token, usher):
-    url = playback.live_url('Runner')
+    url, body = playback.live_master('Runner')
+    assert body == '#EXTM3U'
     parts = urllib.parse.urlsplit(url)
     query = dict(urllib.parse.parse_qsl(parts.query))
     assert parts.path == '/api/channel/hls/runner.m3u8'
@@ -39,7 +40,9 @@ def test_live_url(token, usher):
 
 def test_codecs_setting(token, usher):
     xbmcaddon.SETTINGS['codecs'] = 2
-    query = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(playback.video_url('123')).query))
+    url, body = playback.video_master('123')
+    assert body == '#EXTM3U'
+    query = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(url).query))
     assert query['supported_codecs'] == 'av1,h265,h264'
 
 
@@ -48,13 +51,13 @@ def test_refused_playlist_says_why(token, monkeypatch):
         raise http.HTTPError(403, b'[{"error":"Content is restricted to subscribers"}]', url)
     monkeypatch.setattr(http, 'request', refused)
     with pytest.raises(playback.PlaybackError, match='restricted to subscribers'):
-        playback.live_url('runner')
+        playback.live_master('runner')
 
 
 def test_missing_token_is_an_error(monkeypatch):
     monkeypatch.setattr(gql, 'query', lambda text, variables=None, anonymous=False: {'videoPlaybackAccessToken': None})
     with pytest.raises(playback.PlaybackError):
-        playback.video_url('1')
+        playback.video_master('1')
 
 
 def test_clip_plays_the_best_file(monkeypatch):

@@ -54,29 +54,28 @@ def _refusal(exc):
 
 
 def _checked(url, not_found=None):
-    """The playlist address, once Twitch has answered it: an offline channel, a sub-only broadcast or a
+    """The playlist address and text once Twitch has answered it: an offline channel, a sub-only broadcast or a
     region block shows up here as an error rather than as a player that never starts. `not_found` is what to
     say for a 404 instead of Twitch's own words."""
     try:
-        http.request(url, timeout=CHECK_TIMEOUT)
+        _, body = http.request(url, timeout=CHECK_TIMEOUT)
     except http.HTTPError as exc:
         if exc.status == 404 and not_found:
             raise PlaybackError(not_found) from exc
         raise PlaybackError(_refusal(exc)) from exc
-    return url
+    return url, body.decode('utf-8', 'replace')
 
 
-def live_url(login, audio_only=False):
-    """The HLS playlist of a channel's live stream; with `audio_only`, including the audio-only rendition."""
+def live_master(login, audio_only=False):
+    """Address and text of a live master playlist, optionally including the audio-only rendition."""
     token = _token('streamPlaybackAccessToken', 'channelName', login)
     # Twitch answers an offline channel with 404 and "Can not find channel".
     return _checked(USHER_LIVE % urllib.parse.quote(login.lower()) + '?' + _usher_query(token, audio_only),
                     not_found=kodi.string(30071))
 
 
-def video_url(video_id, audio_only=False):
-    """The HLS playlist of a past broadcast, highlight or upload (or of a broadcast still being recorded);
-    with `audio_only`, including the audio-only rendition."""
+def video_master(video_id, audio_only=False):
+    """Address and text of a video master playlist, optionally including the audio-only rendition."""
     token = _token('videoPlaybackAccessToken', 'id', video_id)
     return _checked(USHER_VIDEO % urllib.parse.quote(video_id) + '?' + _usher_query(token, audio_only))
 

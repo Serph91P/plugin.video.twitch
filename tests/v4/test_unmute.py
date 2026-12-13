@@ -98,10 +98,10 @@ def test_nothing_checked_without_muted_segments(monkeypatch, published):
 @pytest.fixture
 def twitch(monkeypatch):
     """Twitch's master and audio playlists, and the local server running."""
-    monkeypatch.setattr(playback, 'video_url',
-                        lambda video_id, audio_only=False: 'https://usher/vod/%s.m3u8' % video_id)
+    monkeypatch.setattr(playback, 'video_master',
+                        lambda video_id, audio_only=False: ('https://usher/vod/%s.m3u8' % video_id, MASTER))
     monkeypatch.setattr(playback, 'recording_id', lambda login: '9')
-    monkeypatch.setattr(http, 'request', lambda url, **kw: (200, (MASTER if 'usher' in url else AUDIO).encode()))
+    monkeypatch.setattr(http, 'request', lambda url, **kw: (200, AUDIO.encode()))
     monkeypatch.setattr(players, 'stream_item',
                         lambda url, live, from_start=False, player=None: xbmcgui.ListItem(path=url))
     monkeypatch.setattr(manifests, 'wanted', lambda: True)

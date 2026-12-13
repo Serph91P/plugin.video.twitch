@@ -1,3 +1,10 @@
+4.0.0
+[upd] Integrate Twitch v4.0.0~beta1 by anxdpanic; Kodi 21 Omega or newer is required
+[add] TV interface and Twitch activation code or QR sign-in with multiple accounts
+[upd] Sign in again after upgrading; old sign-in data is not imported
+[upd] Copy the previous search history without deleting its databases
+[rem] Local playback history is no longer used; existing files are left untouched
+
 3.1.11
 [fix] Exclude audio-only Twitch renditions from video playback
 [fix] Harden playback, search, cache, history, settings, OAuth, and notification behavior

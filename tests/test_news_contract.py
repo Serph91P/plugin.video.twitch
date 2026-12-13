@@ -9,12 +9,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class ReleaseNewsContractTests(unittest.TestCase):
-    def test_addon_news_matches_311_changelog(self):
-        news = ET.parse(ROOT / 'addon.xml').getroot().findtext('.//news') or ''
+    def test_addon_news_matches_current_changelog(self):
+        manifest = ET.parse(ROOT / 'addon.xml').getroot()
+        news = manifest.findtext('.//news') or ''
         self.assertTrue(news)
 
         changelog = (ROOT / 'changelog.txt').read_text(encoding='utf-8')
-        release_notes = changelog.split('3.1.11\n', 1)[1].split('\n3.', 1)[0]
+        version, release_notes = changelog.split('\n\n', 1)[0].split('\n', 1)
+        self.assertEqual(version, manifest.get('version'))
 
         actual = [line.strip() for line in news.splitlines() if line.strip()]
         expected = [

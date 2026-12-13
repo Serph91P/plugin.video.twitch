@@ -18,6 +18,9 @@ ADDON_ID_PATTERN = re.compile(r'^plugin\.video\.')
 RUNTIME_ENTRIES = (
     'addon.xml',
     'changelog.txt',
+    'default.py',
+    'service.py',
+    'tv.py',
     'resources/',
 )
 

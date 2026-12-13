@@ -4,7 +4,7 @@ Measures branch coverage on critical runtime modules and fails closed
 if the result is below the measured baseline threshold or if any
 declared critical module is absent from the coverage report.
 
-Measured baseline: 35% branch coverage across critical modules.
+Previous fork baseline: 35% branch-enabled coverage across critical modules.
 Threshold: 30% (conservative, below current baseline, impossible to
 pass with zero tests).
 """
@@ -17,12 +17,16 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 CRITICAL_MODULES = [
-    'resources/lib/twitch_addon/addon/watch_history.py',
-    'resources/lib/twitch_addon/addon/common/search_history.py',
-    'resources/lib/twitch_addon/addon/common/kodi.py',
-    'resources/lib/twitch_addon/addon/utils.py',
-    'resources/lib/twitch_addon/addon/constants.py',
-    'resources/lib/twitch_addon/router.py',
+    'resources/lib/twitch/auth.py',
+    'resources/lib/twitch/compat.py',
+    'resources/lib/twitch/http.py',
+    'resources/lib/twitch/kodi.py',
+    'resources/lib/twitch/livenotify.py',
+    'resources/lib/twitch/pages.py',
+    'resources/lib/twitch/playback.py',
+    'resources/lib/twitch/quality.py',
+    'resources/lib/twitch/router.py',
+    'resources/lib/twitch/signin.py',
 ]
 
 BRANCH_COVERAGE_THRESHOLD = 30
@@ -98,11 +102,11 @@ def measure_branch_coverage(source_dir=None):
             'error': f'critical modules missing from source: {missing}',
         }
 
-    source_root = os.path.join(source_dir, 'resources', 'lib', 'twitch_addon')
+    source_root = os.path.join(source_dir, 'resources', 'lib', 'twitch')
     test_result = subprocess.run(
         [sys.executable, '-m', 'coverage', 'run',
          '--branch', f'--source={source_root}',
-         '-m', 'unittest', 'discover', '-s', 'tests', '-v'],
+         '-m', 'pytest', '-q', '-p', 'no:cacheprovider', 'tests/v4'],
         capture_output=True, text=True, cwd=source_dir, check=False,
     )
 

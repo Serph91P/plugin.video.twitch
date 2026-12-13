@@ -1,8 +1,9 @@
 import urllib.error
 
+import pytest
 import xbmcgui
 
-from resources.lib.twitch import auth, http, signin
+from resources.lib.twitch import auth, http, kodi, signin
 
 
 def test_expired_code_is_not_polled(english, monkeypatch):
@@ -21,10 +22,6 @@ def test_expired_code_is_not_polled(english, monkeypatch):
 
 
 def test_network_error_logs_neither_query_nor_exception_body(monkeypatch):
-    import pytest
-
-    from resources.lib.twitch import kodi
-
     records = []
     url = 'https://example.invalid/master.m3u8?token=fixture-only'
 
@@ -36,3 +33,61 @@ def test_network_error_logs_neither_query_nor_exception_body(monkeypatch):
     with pytest.raises(http.HTTPError):
         http.request(url)
     assert records and 'fixture-only' not in ''.join(records)
+
+
+def test_signin_uses_activation_code_then_validates_and_stores_the_account(monkeypatch, english):
+    english(30061)
+    calls = []
+
+    def reply(url, data=None, headers=None):
+        calls.append(url)
+        if url == auth.DEVICE_URL:
+            return {'device_code': 'device-fixture', 'user_code': 'TESTCODE', 'expires_in': 20, 'interval': 2}
+        if url == auth.TOKEN_URL:
+            assert data['device_code'] == 'device-fixture'
+            return {'access_token': 'fixture-account', 'refresh_token': 'fixture-refresh'}
+        if url == auth.VALIDATE_URL:
+            assert headers == {'Authorization': 'OAuth fixture-account'}
+            return {'login': 'runner', 'user_id': '42'}
+        return {'data': {'user': {'displayName': 'Runner', 'profileImageURL': ''}}}
+
+    monkeypatch.setattr(http, 'request_json', reply)
+    monkeypatch.setattr(signin, '_wait', lambda *args: True)
+
+    def image(address):
+        assert address == 'https://www.twitch.tv/activate?device-code=TESTCODE'
+        calls.append('qr')
+        return 'qr.png'
+
+    class Dialog:
+        def __init__(self, path):
+            assert path == 'qr.png'
+
+        def create(self, title, message):
+            assert 'twitch.tv/activate' in message and 'TESTCODE' in message
+
+        def close(self):
+            calls.append('closed')
+
+    monkeypatch.setattr(signin.qr, 'image', image)
+    monkeypatch.setattr(signin.qr, 'Dialog', Dialog)
+    assert signin.sign_in()
+    assert auth.user_id() == '42'
+    assert auth.access_token() == 'fixture-account'
+    assert calls[:5] == [auth.DEVICE_URL, 'qr', auth.TOKEN_URL, 'closed', auth.VALIDATE_URL]
+
+
+def test_failed_revoke_keeps_selected_accounts_and_reports_failure(monkeypatch, signed_in):
+    active, _ = auth.active_account()
+    monkeypatch.setattr(xbmcgui.Dialog, 'yesno', lambda *args: True)
+
+    def refuse(url, data):
+        assert url == auth.REVOKE_URL
+        assert data['token'] == 'tok'
+        raise http.HTTPError(503)
+
+    monkeypatch.setattr(http, 'request', refuse)
+    assert not signin.sign_out()
+    assert auth.active_account()[0] == active
+    assert auth.accounts() == [(active, 'Tester')]
+    assert len(xbmcgui.NOTIFICATIONS) == 1

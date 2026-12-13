@@ -149,23 +149,18 @@ def add_account(token, name, user_id='', avatar=''):
     return account_id
 
 
-def _revoke(access_token):
-    """Ask Twitch to forget a token; a failure is only logged, the account is gone here either way."""
-    try:
-        http.request(REVOKE_URL, data={'client_id': CLIENT_ID, 'token': access_token})
-    except http.HTTPError as exc:
-        kodi.log('revoking a token failed: %s' % exc)
-
-
 def remove_account(account_id):
-    """Sign an account out: forget it here, then revoke its token at Twitch."""
+    """Revoke the token at Twitch before forgetting the account locally."""
     data = _store()
-    account = data['accounts'].pop(account_id, None)
+    account = data['accounts'].get(account_id)
+    if not account:
+        return
+    if account.get('access_token'):
+        http.request(REVOKE_URL, data={'client_id': CLIENT_ID, 'token': account['access_token']})
+    data['accounts'].pop(account_id)
     if data.get('active') == account_id:
         data['active'] = None
     _save(data)
-    if account and account.get('access_token'):
-        _revoke(account['access_token'])
 
 
 def _drop_active(data, key):

@@ -130,7 +130,11 @@ def sign_out(account_id=None):
     name = dict(auth.accounts()).get(account_id, '')
     if not xbmcgui.Dialog().yesno(kodi.string(30008), kodi.formatted(30065, name)):
         return False
-    auth.remove_account(account_id)
+    try:
+        auth.remove_account(account_id)
+    except (http.HTTPError, OSError):
+        _notify(kodi.string(30191), error=True)
+        return False
     _notify(kodi.string(30067))
     return True
 

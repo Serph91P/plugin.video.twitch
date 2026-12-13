@@ -601,3 +601,7 @@ msgstr ""
 msgctxt "#30190"
 msgid "Twitch was updated. To use your account, choose Sign in and follow the code at twitch.tv/activate."
 msgstr ""
+
+msgctxt "#30191"
+msgid "Could not sign out. Please try again."
+msgstr ""

@@ -149,7 +149,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        branch: [omega, nexus]
+        branch: [omega, piers]
 
     steps:
       - name: Checkout checker dependency lock

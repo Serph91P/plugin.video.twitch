@@ -1287,6 +1287,12 @@ class AddonValidationsStructureTests(unittest.TestCase):
     def test_has_kodi_checker_job(self):
         self.assertIn('kodi-check', self.data['jobs'])
 
+    def test_kodi_checker_runs_on_omega_and_piers(self):
+        job = self.data['jobs']['kodi-check']
+        self.assertCountEqual(job['strategy']['matrix']['branch'], ['omega', 'piers'])
+        run = next(step['run'] for step in job['steps'] if step['name'].startswith('Kodi Add-on Checker'))
+        self.assertIn('kodi-addon-checker plugin.video.twitch --branch=${{ matrix.branch }}', run)
+
     def test_has_workflow_validation_job(self):
         self.assertIn('workflow-validation', self.data['jobs'])
 

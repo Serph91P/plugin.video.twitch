@@ -52,8 +52,13 @@ def _read(resp_or_error):
 
 
 def _where(url):
-    """The address without its query, for the log (queries hold tokens)."""
-    return url.split('?')[0]
+    """Keep the diagnostic location, never URL credentials, parameters or Kodi pipe options."""
+    location = url.partition('|')[0].partition('?')[0].partition('#')[0]
+    scheme, sep, address = location.partition('://')
+    if not sep or scheme not in ('http', 'https'):
+        return '<unavailable>'
+    # Also discard malformed raw userinfo that contains an unescaped slash.
+    return scheme + sep + address.rsplit('@', 1)[-1]
 
 
 def request(url, data=None, headers=None, method=None, timeout=20):

@@ -29,7 +29,7 @@ def test_followed_channel_stream_takes_the_user_as_broadcaster():
 def test_emoji_are_taken_out_of_titles():
     assert parser.clean('RUSHEADA 🗣️ CUIDAO 🗣️ - GTA') == 'RUSHEADA CUIDAO - GTA'
     assert parser.clean('🔴[DROPS] GTA 6 🔴') == '[DROPS] GTA 6'
-    assert parser.clean('Café ½ — ok') == 'Café ½ — ok'
+    assert parser.clean('Café ½ \u2014 ok') == 'Café ½ \u2014 ok'
     assert parser.live(dict(STREAM, title='🌴 Chill')).get('title') == 'Chill'
 
 

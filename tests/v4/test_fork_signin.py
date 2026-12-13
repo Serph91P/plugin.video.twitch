@@ -1,4 +1,6 @@
+import io
 import urllib.error
+from email.message import Message
 
 import pytest
 import xbmcgui
@@ -91,3 +93,25 @@ def test_failed_revoke_keeps_selected_accounts_and_reports_failure(monkeypatch, 
     assert auth.active_account()[0] == active
     assert auth.accounts() == [(active, 'Tester')]
     assert len(xbmcgui.NOTIFICATIONS) == 1
+
+
+@pytest.mark.parametrize(('retry_after', 'delay'), [('8', 8), ('0', 1), ('99999', 30), ('invalid', 2)])
+def test_rate_limit_has_bounded_retry_delay_and_exhaustion(monkeypatch, retry_after, delay):
+    monkeypatch.setattr(signin.time, 'monotonic', lambda: 10)
+    waits, polls = [], []
+    monkeypatch.setattr(signin, '_wait', lambda dialog, monitor, seconds: waits.append(seconds) or True)
+
+    def rate_limited(request, **kwargs):
+        assert request.full_url == auth.TOKEN_URL
+        polls.append(request.full_url)
+        headers = Message()
+        headers['Retry-After'] = retry_after
+        raise urllib.error.HTTPError(request.full_url, 429, 'wait', headers, io.BytesIO(b''))
+
+    monkeypatch.setattr(urllib.request, 'urlopen', rate_limited)
+    code = {'device_code': 'fixture-code', 'interval': 2, 'expires_in': 600}
+    with pytest.raises(auth.AuthError, match='rate limit'):
+        signin._poll_until_approved(code, object())
+    assert waits == [2, delay, delay, delay]
+    assert len(polls) == 4
+    assert not auth.accounts()

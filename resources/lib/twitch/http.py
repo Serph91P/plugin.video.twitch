@@ -14,11 +14,12 @@ from . import kodi
 class HTTPError(Exception):
     """A request that didn't succeed: `status` is the HTTP status, or 0 when there was no answer at all."""
 
-    def __init__(self, status, body=b'', url=''):
+    def __init__(self, status, body=b'', url='', retry_after=None):
         Exception.__init__(self, 'HTTP %s' % status)
         self.status = status
         self.body = body
         self.url = url
+        self.retry_after = retry_after
 
     def json(self):
         """The error's body as JSON (Twitch explains most refusals there); {} when it isn't JSON."""
@@ -65,7 +66,8 @@ def request(url, data=None, headers=None, method=None, timeout=20):
             return resp.status, _read(resp)
     except urllib.error.HTTPError as exc:
         kodi.log('HTTP %s for %s' % (exc.code, _where(url)))
-        raise HTTPError(exc.code, _read(exc), url) from exc
+        retry_after = exc.headers.get('Retry-After') if exc.headers else None
+        raise HTTPError(exc.code, _read(exc), url, retry_after=retry_after) from exc
     except (urllib.error.URLError, socket.timeout, ConnectionError) as exc:
         kodi.log('network error for %s: %s' % (_where(url), type(exc).__name__))
         raise HTTPError(0, b'', url) from exc

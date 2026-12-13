@@ -84,6 +84,8 @@ def _form_reply(url, form):
     try:
         return http.request_json(url, data=form)
     except http.HTTPError as exc:
+        if exc.status == 429:
+            raise
         return exc.json()
 
 

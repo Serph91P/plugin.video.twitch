@@ -14,6 +14,8 @@ ACTIVATE = 'twitch.tv/activate'
 QR_ADDRESS = 'https://www.twitch.tv/activate?device-code=%s'  # opens the page with the code filled in
 TICK = 0.25  # seconds between looks at the dialog while waiting, so Cancel answers at once
 SLOW_DOWN_STEP = 5  # seconds added to the polling interval each time Twitch asks to slow down
+MAX_RATE_LIMIT_RETRIES = 3
+MAX_RETRY_AFTER = 30
 SIGN_IN_ERRORS = (auth.AuthError, http.HTTPError, gql.GQLError)
 UPGRADE_NOTICE = 'signin-upgrade.json'
 
@@ -66,17 +68,33 @@ def _poll_until_approved(code, dialog):
     out (None); raises AuthError when it was refused."""
     monitor = xbmc.Monitor()
     interval = max(int(code.get('interval') or 5), 2)
+    delay, throttled = interval, 0
     deadline = time.monotonic() + int(code.get('expires_in') or 1800)
     while (remaining := deadline - time.monotonic()) > 0:
-        if not _wait(dialog, monitor, min(interval, remaining)):
+        if not _wait(dialog, monitor, min(delay, remaining)):
             return None
-        if remaining <= interval or time.monotonic() >= deadline:
+        if remaining <= delay or time.monotonic() >= deadline:
             break
-        token = auth.poll_token(code['device_code'])
+        try:
+            token = auth.poll_token(code['device_code'])
+        except http.HTTPError as exc:
+            if exc.status != 429:
+                raise
+            if throttled >= MAX_RATE_LIMIT_RETRIES:
+                raise auth.AuthError('authorization rate limit exhausted') from exc
+            throttled += 1
+            try:
+                delay = int(exc.retry_after or interval)
+            except (TypeError, ValueError):
+                delay = interval
+            delay = max(1, min(delay, MAX_RETRY_AFTER))
+            continue
+        throttled = 0
         if token == auth.SLOW_DOWN:
             interval += SLOW_DOWN_STEP
         elif token:
             return token
+        delay = interval
     _notify(kodi.string(30064), error=True)
     return None
 

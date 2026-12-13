@@ -25,6 +25,18 @@ HLS_MIME = 'application/vnd.apple.mpegurl'
 LIVE_DELAY = 8  # seconds Adaptive stays behind the live edge, so a live stream doesn't stall
 START_WAIT = 30  # seconds start_at waits for the video to begin playing
 START_TICK = 0.5
+HEVC_OBSERVED = 'twitch.hevc.hw-observed'
+
+
+def note_decoder(player):
+    """Remember an actual HEVC hardware-decoded video in this Kodi session, not a platform guess."""
+    if (player.isPlayingVideo() and xbmc.getInfoLabel('VideoPlayer.VideoCodec').casefold() in ('hevc', 'h265')
+            and xbmc.getCondVisibility('Player.Process(VideoHWDecoder)')):
+        xbmcgui.Window(10000).setProperty(HEVC_OBSERVED, '1')
+
+
+def knows_hevc():
+    return xbmcgui.Window(10000).getProperty(HEVC_OBSERVED) == '1'
 
 
 def _enabled(addon_id):

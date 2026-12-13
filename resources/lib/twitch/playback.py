@@ -8,12 +8,13 @@ Turbo or subscriber benefits (no ads, sub-only broadcasts) come with it."""
 import random
 import urllib.parse
 
-from . import gql, http, kodi, lists
+from . import gql, http, kodi, lists, players
 
 USHER_LIVE = 'https://usher.ttvnw.net/api/channel/hls/%s.m3u8'
 USHER_VIDEO = 'https://usher.ttvnw.net/vod/%s.m3u8'
 TOKEN_PARAMS = '{platform:"android",playerBackend:"mediaplayer",playerType:"site"}'
 CODECS = {0: 'h264', 1: 'h265,h264', 2: 'av1,h265,h264'}  # codecs setting -> what the playlist may offer
+AUTO_CODECS = 3
 CHECK_TIMEOUT = 15  # seconds to wait for the playlist when checking it
 
 
@@ -32,7 +33,19 @@ def _token(field, argument, value):
     return token
 
 
-def _usher_query(token, audio_only=False):
+def supported_codecs():
+    """The safe automatic choice, without changing an explicit existing override."""
+    value = kodi.setting_string('codecs')
+    try:
+        selected = int(value) if value else AUTO_CODECS
+    except ValueError:
+        selected = 0
+    if selected == AUTO_CODECS:
+        return CODECS[1] if players.knows_hevc() else CODECS[0]
+    return CODECS.get(selected, CODECS[0])
+
+
+def _usher_query(token, audio_only=False, codecs=None):
     """The playlist's query: the signed token, every rendition up to the source, and the codecs allowed. The
     audio-only rendition is left out unless asked for (manifests uses it as the audio of past broadcasts):
     InputStream Adaptive could otherwise drop to it on a slow link and show no picture."""
@@ -42,7 +55,7 @@ def _usher_query(token, audio_only=False):
         'fast_bread': 'true',  # low-latency segments
         'p': random.randint(0, 9999999),  # a different address each time, as Twitch's players send
         'player_backend': 'mediaplayer', 'playlist_include_framerate': 'true',
-        'supported_codecs': CODECS.get(kodi.setting_int('codecs'), 'h264'),
+        'supported_codecs': codecs or supported_codecs(),
     })
 
 
@@ -66,18 +79,30 @@ def _checked(url, not_found=None):
     return url, body.decode('utf-8', 'replace')
 
 
+def _master(address, token, audio_only, not_found=None):
+    codecs = supported_codecs()
+    try:
+        return _checked(address + '?' + _usher_query(token, audio_only, codecs), not_found=not_found)
+    except PlaybackError as failure:
+        cause = failure.__cause__
+        if (codecs != CODECS[1] or kodi.setting_string('codecs') not in ('', str(AUTO_CODECS))
+                or not isinstance(cause, http.HTTPError) or cause.status not in (406, 415)):
+            raise
+    # Reuse the token; the first request offered an encoding this server refused. Retry H.264 only once.
+    return _checked(address + '?' + _usher_query(token, audio_only, CODECS[0]), not_found=not_found)
+
+
 def live_master(login, audio_only=False):
     """Address and text of a live master playlist, optionally including the audio-only rendition."""
     token = _token('streamPlaybackAccessToken', 'channelName', login)
     # Twitch answers an offline channel with 404 and "Can not find channel".
-    return _checked(USHER_LIVE % urllib.parse.quote(login.lower()) + '?' + _usher_query(token, audio_only),
-                    not_found=kodi.string(30071))
+    return _master(USHER_LIVE % urllib.parse.quote(login.lower()), token, audio_only, not_found=kodi.string(30071))
 
 
 def video_master(video_id, audio_only=False):
     """Address and text of a video master playlist, optionally including the audio-only rendition."""
     token = _token('videoPlaybackAccessToken', 'id', video_id)
-    return _checked(USHER_VIDEO % urllib.parse.quote(video_id) + '?' + _usher_query(token, audio_only))
+    return _master(USHER_VIDEO % urllib.parse.quote(video_id), token, audio_only)
 
 
 def _latest_archive(login):

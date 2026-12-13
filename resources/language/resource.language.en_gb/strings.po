@@ -587,7 +587,7 @@ msgid "Choose the quality each time"
 msgstr ""
 
 msgctxt "#30087"
-msgid "Higher-quality streams use H.265 or AV1. Only choose these if your device can decode them."
+msgid "Automatic uses H.265 once Kodi has played a hardware-decoded H.265 video in this session. Otherwise it uses H.264. Choose a manual override only if your device can decode it."
 msgstr ""
 
 msgctxt "#30188"
@@ -608,6 +608,14 @@ msgstr ""
 
 msgctxt "#30192"
 msgid "Refresh"
+msgstr ""
+
+msgctxt "#30193"
+msgid "Automatic (H.264 fallback)"
+msgstr ""
+
+msgctxt "#30236"
+msgid "Search history size (0 disables it)"
 msgstr ""
 
 msgctxt "#30333"

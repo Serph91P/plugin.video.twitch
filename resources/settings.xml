@@ -26,6 +26,16 @@
                 </setting>
             </group>
             <group id="general_lists" label="30130">
+                <setting id="search_history_size" type="integer" label="30236">
+                    <level>0</level>
+                    <default>25</default>
+                    <constraints>
+                        <minimum>0</minimum>
+                        <maximum>200</maximum>
+                        <step>5</step>
+                    </constraints>
+                    <control type="slider" format="integer"/>
+                </setting>
                 <setting id="search_backend" type="integer" label="30333">
                     <level>0</level>
                     <default>0</default>
@@ -135,9 +145,10 @@
                 </setting>
                 <setting id="codecs" type="integer" label="30082" help="30087">
                     <level>0</level>
-                    <default>0</default>
+                    <default>3</default>
                     <constraints>
                         <options>
+                            <option label="30193">3</option>
                             <option label="30083">0</option>
                             <option label="30084">1</option>
                             <option label="30085">2</option>

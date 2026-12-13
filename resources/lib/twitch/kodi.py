@@ -4,6 +4,7 @@
 import hashlib
 import json
 import os
+import tempfile
 import time
 
 import xbmc
@@ -106,12 +107,20 @@ def load_json(name, default=None):
 
 def save_json(name, data):
     """Write a JSON file of the add-on's profile, through a temporary file so a reader never sees half of it."""
-    _ensure_dir(PROFILE)
-    path = os.path.join(PROFILE, name)
-    tmp = path + '.tmp'
-    with open(tmp, 'w', encoding='utf-8') as handle:
-        json.dump(data, handle)
-    os.replace(tmp, path)
+    _write_json(os.path.join(PROFILE, name), data)
+
+
+def _write_json(path, data):
+    parent = os.path.dirname(path)
+    _ensure_dir(parent)
+    tmp = tempfile.NamedTemporaryFile(mode='w', dir=parent, suffix='.tmp', encoding='utf-8', delete=False)
+    try:
+        with tmp:
+            json.dump(data, tmp)
+        os.replace(tmp.name, path)
+    finally:
+        if os.path.exists(tmp.name):
+            os.unlink(tmp.name)
 
 
 def prune_dir(path, max_age):
@@ -139,16 +148,24 @@ class Cache:
     def get(cls, key, ttl):
         """The value stored under `key` less than `ttl` seconds ago, or None."""
         path = cls._path(key)
+        original = None
         try:
-            if time.time() - os.path.getmtime(path) > ttl:
-                return None
             with open(path, encoding='utf-8') as handle:
+                original = os.fstat(handle.fileno())
+                if time.time() - original.st_mtime > ttl:
+                    return None
                 return json.load(handle)
-        except (OSError, ValueError):
-            return None
+        except ValueError:
+            try:
+                current = os.stat(path)
+                if original and os.path.samestat(current, original) and current.st_mtime_ns == original.st_mtime_ns:
+                    os.unlink(path)
+            except OSError:
+                pass
+        except OSError:
+            pass
+        return None
 
     @classmethod
     def set(cls, key, value):
-        _ensure_dir(CACHE_DIR)
-        with open(cls._path(key), 'w', encoding='utf-8') as handle:
-            json.dump(value, handle)
+        _write_json(cls._path(key), value)

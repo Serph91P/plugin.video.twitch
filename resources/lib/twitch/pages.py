@@ -16,7 +16,7 @@ from pathlib import Path
 from . import auth, gql, http, kodi, lists, parser
 
 PAGE_TTL = 120  # seconds: back to a listing within this time shows it as it was
-SEARCH_HISTORY = 20  # past searches kept
+SEARCH_HISTORY = 25  # past searches kept by default
 STATE = 'state.json'
 
 # page -> [(list key, keys of the page's description passed on to the list, title string id, round pictures)]
@@ -248,17 +248,31 @@ def _save_history(history):
 
 
 def searches():
-    return _state().get('search_history', [])
+    limit = _search_limit()
+    return _state().get('search_history', [])[:limit] if limit else []
+
+
+def _search_limit():
+    try:
+        return max(0, min(200, int(kodi.setting_string('search_history_size') or SEARCH_HISTORY)))
+    except ValueError:
+        return SEARCH_HISTORY
 
 
 def remember_search(query):
-    """Put a search at the top of the history (once, whatever its case), keeping SEARCH_HISTORY of them."""
-    history = [q for q in searches() if q.lower() != query.lower()]
-    _save_history([query] + history[:SEARCH_HISTORY - 1])
+    """Put a search at the top of the history, respecting the configured retention limit."""
+    limit = _search_limit()
+    if limit:
+        state = _state()
+        history = [q for q in state.get('search_history', []) if q.casefold() != query.casefold()]
+        state['search_history'] = [query] + history[:limit - 1]
+        kodi.save_json(STATE, state)
 
 
 def forget_search(query):
-    _save_history([q for q in searches() if q != query])
+    state = _state()
+    state['search_history'] = [q for q in state.get('search_history', []) if q != query]
+    kodi.save_json(STATE, state)
 
 
 def clear_searches():

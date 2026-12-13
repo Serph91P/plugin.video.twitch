@@ -13,7 +13,7 @@ import json
 import xbmc
 import xbmcgui
 
-from . import auth, gql, http, kodi, lists
+from . import auth, gql, http, kodi, lists, players
 
 PROPERTY = 'twitch.live'  # home-window property: the channel the plugin just started playing
 CHECK = 20  # seconds between checks while a live stream plays
@@ -81,6 +81,7 @@ class LivePlayer(xbmc.Player):
         self.watch = None
 
     def onAVStarted(self):  # noqa: N802 (Kodi API)
+        players.note_decoder(self)
         channel = _announced()
         watch = Watch(channel['login'], channel['name'], channel.get('path', '')) if channel else None
         self.watch = watch if watch and self._playing(watch) else None

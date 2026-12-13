@@ -3,12 +3,17 @@
 """Play (choose quality): the renditions Twitch offers for a stream, video or clip, listed for the viewer to pick
 one, whatever the player setting. A live stream or past broadcast is then played from that rendition's own
 playlist (which either inputstream add-on plays as it is), a clip from that rendition's file."""
+import math
+import re
+
 import xbmcgui
 
 from . import hls, kodi, playback
 
 CODEC_NAMES = (('av01', 'AV1'), ('hvc1', 'HEVC'), ('hev1', 'HEVC'), ('avc1', 'H.264'))
 SOURCE_GROUP = 'chunked'  # Twitch's name for the rendition that is the broadcaster's own
+DIMENSIONS = re.compile(r'\d+[xX](\d+)')
+HEIGHT_LABEL = re.compile(r'(?:\d+[xX](\d+)|(\d+)p)', re.IGNORECASE)
 
 
 class Cancelled(Exception):
@@ -17,15 +22,33 @@ class Cancelled(Exception):
 
 def _codec(codecs):
     """'H.264', 'HEVC' or 'AV1', from a rendition's CODECS."""
-    return next((name for prefix, name in CODEC_NAMES if prefix in codecs), '')
+    parts = [part.strip().lower() for part in codecs.split(',')]
+    return next((name for prefix, name in CODEC_NAMES if any(part.startswith(prefix) for part in parts)), '')
+
+
+def _number(text):
+    try:
+        value = float(text or 0)
+    except ValueError:
+        return 0
+    return value if math.isfinite(value) and value > 0 else 0
 
 
 def _rendition(info, names, url):
     """A rendition from its #EXT-X-STREAM-INF attributes, the names of the video groups, and its address."""
     group = info.get('VIDEO', '')
-    height = int((info.get('RESOLUTION') or 'x0').split('x')[-1] or 0)
-    return {'name': names.get(group) or group, 'height': height, 'fps': float(info.get('FRAME-RATE') or 0),
-            'bandwidth': int(info.get('BANDWIDTH') or 0), 'codec': _codec(info.get('CODECS', '')),
+    name = names.get(group) or group
+    explicit = DIMENSIONS.fullmatch(info.get('RESOLUTION', ''))
+    labelled = HEIGHT_LABEL.search(name) or HEIGHT_LABEL.search(group)
+    height = int(explicit[1]) if explicit else int(labelled[1] or labelled[2]) if labelled else 0
+    codecs = info.get('CODECS', '')
+    codec = _codec(codecs)
+    if not height or group.casefold() == 'audio_only' or (codecs and not codec):
+        return None
+    if not codecs and re.search(r'(?<![a-z])(?:hevc|h265|hvc1|hev1)(?![a-z])', f'{group} {name}', re.I):
+        codec = 'HEVC'
+    return {'name': name, 'height': height, 'fps': _number(info.get('FRAME-RATE')),
+            'bandwidth': int(_number(info.get('BANDWIDTH'))), 'codec': codec,
             'source': group == SOURCE_GROUP, 'url': url}
 
 
@@ -33,9 +56,8 @@ def renditions(master):
     """The video renditions of a master playlist, best first: [{'name', 'height', 'fps', 'bandwidth', 'codec',
     'source', 'url'}]. Audio-only ones (no resolution) are left out."""
     names = {group.get('GROUP-ID', ''): group.get('NAME', '') for group in map(hls.unquoted, hls.media(master))}
-    found = [_rendition(info, names, url) for info, url in
-             ((hls.unquoted(attrs), url) for attrs, url in hls.variants(master)) if info.get('RESOLUTION')]
-    return sorted(found, key=lambda r: (r['height'], r['fps'], r['bandwidth']), reverse=True)
+    found = (_rendition(hls.unquoted(attrs), names, url) for attrs, url in hls.variants(master))
+    return sorted((item for item in found if item), key=lambda r: (r['height'], r['fps'], r['bandwidth']), reverse=True)
 
 
 def _megabits(bandwidth):
@@ -75,6 +97,15 @@ def choose_from(master, preference='choose'):
     options = renditions(master)
     selected = _preferred(options, preference)
     return selected['url'] if selected else None
+
+
+def best_single_rendition(master, codecs):
+    """Best usable video for a player that won't adapt; the URL itself isn't codec evidence."""
+    names = {'h264': 'H.264', 'h265': 'HEVC', 'av1': 'AV1'}
+    allowed = {names[codec] for codec in codecs.split(',') if codec in names}
+    if codecs == 'h264':
+        allowed.add('')  # Twitch was asked for only H.264; a video may omit CODECS
+    return next((rendition['url'] for rendition in renditions(master) if rendition['codec'] in allowed), None)
 
 
 def _clip_option(quality, url):

@@ -244,7 +244,11 @@ def _hls(fetch_master, preference, live, from_start=False):
         if url:
             return players.stream_item(url, live, from_start, player)
     url, master = fetch_master(False)
-    if preference:
+    if preference == 'best':
+        codecs = playback.supported_codecs()
+        if player != players.ADAPTIVE or 'HEVC' not in {r['codec'] for r in quality.renditions(master)}:
+            url = quality.best_single_rendition(master, codecs) or url
+    elif preference and preference != 'adaptive':
         url = quality.choose_from(master, preference) or url
     return players.stream_item(url, live, from_start, player)
 

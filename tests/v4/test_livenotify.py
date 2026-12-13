@@ -127,7 +127,7 @@ def test_followed_live_reads_every_page(monkeypatch):
     pages = {None: ([{'login': 'anna'}, {'login': ''}], 'c1'), 'c1': ([{'login': 'bob'}], None)}
 
     class Followed:
-        def fetch(self, params, after=None):
+        def fetch(self, params, after=None, **options):
             return pages[after]
     monkeypatch.setattr(lists, 'get', lambda key: Followed())
     assert sorted(livenotify.followed_live()) == ['anna', 'bob']

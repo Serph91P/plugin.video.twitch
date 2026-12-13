@@ -629,3 +629,71 @@ msgstr ""
 msgctxt "#30335"
 msgid "Helix API (sign-in required)"
 msgstr ""
+
+msgctxt "#30222"
+msgid "Rerun highlight color"
+msgstr ""
+
+msgctxt "#30336"
+msgid "Sets the title color used to distinguish reruns."
+msgstr ""
+
+msgctxt "#30337"
+msgid "Select one saved quality preference to remove."
+msgstr ""
+
+msgctxt "#30338"
+msgid "Removes every saved quality preference for this content type after confirmation."
+msgstr ""
+
+msgctxt "#30360"
+msgid "Saved quality %s for %s"
+msgstr ""
+
+msgctxt "#30361"
+msgid "Save default quality"
+msgstr ""
+
+msgctxt "#30362"
+msgid "Remove a saved quality"
+msgstr ""
+
+msgctxt "#30363"
+msgid "Removed saved quality for %s"
+msgstr ""
+
+msgctxt "#30364"
+msgid "Adaptive"
+msgstr ""
+
+msgctxt "#30365"
+msgid "Saved default qualities"
+msgstr ""
+
+msgctxt "#30366"
+msgid "Removed all saved qualities for this content type"
+msgstr ""
+
+msgctxt "#30367"
+msgid "Remove a saved stream quality"
+msgstr ""
+
+msgctxt "#30368"
+msgid "Remove a saved video quality"
+msgstr ""
+
+msgctxt "#30369"
+msgid "Remove a saved clip quality"
+msgstr ""
+
+msgctxt "#30370"
+msgid "Remove all saved stream qualities"
+msgstr ""
+
+msgctxt "#30371"
+msgid "Remove all saved video qualities"
+msgstr ""
+
+msgctxt "#30372"
+msgid "Remove all saved clip qualities"
+msgstr ""

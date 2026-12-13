@@ -119,6 +119,20 @@ def _search(params):
     return _search_results(params) if params.get('query') else ('search_list', {})
 
 
+def _edit_quality(params):
+    kind = params.get('content_type') or params.get('list_type')
+    kind = 'live' if kind == 'stream' else kind
+    if kind not in ('live', 'video', 'clip'):
+        return '', {}
+    if params.get('list_name') == 'qualities':
+        return 'remove_quality', {'kind': kind, 'clear': 'true'}
+    if params.get('remove', '').lower() == 'true':
+        return 'remove_quality', {'kind': kind}
+    identifier = params.get({'live': 'name', 'video': 'video_id', 'clip': 'clip_id'}[kind])
+    return 'save_quality', {kind: identifier, 'login': params.get('name'), 'name': params.get('name'),
+                            'channel_id': params.get('target_id')}
+
+
 MODES = {
     'play': _play,
     'channel_videos': _channel_page,
@@ -132,8 +146,13 @@ MODES = {
     'new_search': lambda params: ('search', {'content': params.get('content')}),
     'settings': lambda params: ('settings', {}),
     'refresh': lambda params: ('refresh', {}),
+    'edit_qualities': _edit_quality,
+    'clear_list': lambda params: _edit_quality(params) if params.get('list_name') == 'qualities' else ('', {}),
+    'device_auth': lambda params: ('sign_in', {}),
+    'device_auth_disconnect': lambda params: ('sign_out', {}),
+    'revoke_token': lambda params: ('sign_out', {}),
 }
-LEGACY_MAIN = {'main', 'reset_cache', 'get_token_url', 'edit_qualities', 'maintain', 'watch_history',
+LEGACY_MAIN = {'main', 'reset_cache', 'get_token_url', 'maintain', 'watch_history',
                'clear_watch_history', 'update_token'}
 
 
@@ -144,7 +163,9 @@ def translate(params):
     if mode in LIST_PAGES:
         return 'page', {'desc': {'page': LIST_PAGES[mode]}}
     handler = MODES.get(mode)
-    route, args = handler(params) if handler else ('', {}) if mode in LEGACY_MAIN or not mode else ('unknown', {})
+    if not handler:
+        return ('', {}) if mode in LEGACY_MAIN or not mode else ('unknown', {})
+    route, args = handler(params)
     if route == 'play':
         if params.get('ask', '').lower() == 'true':
             args['quality'] = 'choose'

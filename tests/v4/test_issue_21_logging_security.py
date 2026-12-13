@@ -38,10 +38,7 @@ def test_authorization_is_used_but_never_logged(monkeypatch, auth_type):
 ])
 def test_proxy_credentials_are_not_logged(monkeypatch, password, as_option):
     proxy = f'http://user-fixture:{password}@proxy.example:8080'
-    if as_option:
-        address = 'https://video.example/live.m3u8|http-proxy=' + parse.quote_plus(proxy)
-    else:
-        address = proxy
+    address = 'https://video.example/live.m3u8|http-proxy=' + parse.quote_plus(proxy) if as_option else proxy
     logs = fail_request(monkeypatch, address)
     assert 'user-fixture' not in logs and 'pw-fixture' not in logs
     assert ('video.example/live.m3u8' if as_option else 'proxy.example:8080') in logs

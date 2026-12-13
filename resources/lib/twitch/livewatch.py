@@ -22,11 +22,11 @@ STALLED = 2.0  # seconds: moving less than this between checks counts as not pla
 LOOKUP_ERRORS = (gql.GQLError, http.HTTPError, auth.AuthError)
 
 
-def announce(login, name, path=''):
+def announce(login, name, path='', retry=''):
     """From the plugin, as it resolves a live stream: the service watches this channel once it plays. `path`
     is the address Kodi is handed (a local rewritten playlist, see manifests, or Twitch's own)."""
     xbmcgui.Window(10000).setProperty(PROPERTY, json.dumps({'login': login.lower(), 'name': name or login,
-                                                            'path': path}))
+                                                            'path': path, 'retry': retry}))
 
 
 def _announced():
@@ -54,10 +54,11 @@ def is_live(login):
 class Watch:
     """What is known about the live stream being watched, check after check."""
 
-    def __init__(self, login, name, path=''):
+    def __init__(self, login, name, path='', retry=''):
         self.login = login
         self.name = name
         self.path = path  # the address Kodi plays it from
+        self.retry = retry
         self.offline = 0  # checks in a row that found the channel offline
         self.position = None  # where playback was at the last check
 
@@ -83,7 +84,8 @@ class LivePlayer(xbmc.Player):
     def onAVStarted(self):  # noqa: N802 (Kodi API)
         players.note_decoder(self)
         channel = _announced()
-        watch = Watch(channel['login'], channel['name'], channel.get('path', '')) if channel else None
+        watch = Watch(channel['login'], channel['name'], channel.get('path', ''), channel.get('retry', '')) \
+            if channel else None
         self.watch = watch if watch and self._playing(watch) else None
         if self.watch:
             kodi.log('watching %s for the end of its stream' % self.watch.login)
@@ -91,7 +93,12 @@ class LivePlayer(xbmc.Player):
     def onPlayBackStopped(self):  # noqa: N802
         self.watch = None
 
-    onPlayBackEnded = onPlayBackError = onPlayBackStopped  # noqa: N815
+    onPlayBackEnded = onPlayBackStopped  # noqa: N815
+
+    def onPlayBackError(self):  # noqa: N802 (Kodi API)
+        watch, self.watch = self.watch, None
+        if watch and watch.retry:
+            self.play(watch.retry)
 
     def _playing(self, watch):
         """Whether what plays is the watched stream: the address the plugin handed Kodi, or the channel's own

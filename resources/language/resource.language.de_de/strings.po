@@ -1,0 +1,78 @@
+# Kodi Media Center language file
+# Addon Name: Twitch
+# Addon id: plugin.video.twitch
+# Addon Provider: anxdpanic
+msgid ""
+msgstr ""
+"Language: de_DE\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgctxt "#30222"
+msgid "Rerun highlight color"
+msgstr "Hervorhebungsfarbe für Wiederholungen"
+
+msgctxt "#30336"
+msgid "Sets the title color used to distinguish reruns."
+msgstr "Legt die Titelfarbe zur Kennzeichnung von Wiederholungen fest."
+
+msgctxt "#30337"
+msgid "Select one saved quality preference to remove."
+msgstr "Eine gespeicherte Qualitätseinstellung zum Entfernen auswählen."
+
+msgctxt "#30338"
+msgid "Removes every saved quality preference for this content type after confirmation."
+msgstr "Entfernt nach Bestätigung alle gespeicherten Qualitätseinstellungen für diesen Inhaltstyp."
+
+msgctxt "#30360"
+msgid "Saved quality %s for %s"
+msgstr "Qualität %s für %s gespeichert"
+
+msgctxt "#30361"
+msgid "Save default quality"
+msgstr "Standardqualität speichern"
+
+msgctxt "#30362"
+msgid "Remove a saved quality"
+msgstr "Gespeicherte Qualität entfernen"
+
+msgctxt "#30363"
+msgid "Removed saved quality for %s"
+msgstr "Gespeicherte Qualität für %s entfernt"
+
+msgctxt "#30364"
+msgid "Adaptive"
+msgstr "Adaptiv"
+
+msgctxt "#30365"
+msgid "Saved default qualities"
+msgstr "Gespeicherte Standardqualitäten"
+
+msgctxt "#30366"
+msgid "Removed all saved qualities for this content type"
+msgstr "Alle gespeicherten Qualitäten für diesen Inhaltstyp entfernt"
+
+msgctxt "#30367"
+msgid "Remove a saved stream quality"
+msgstr "Gespeicherte Streamqualität entfernen"
+
+msgctxt "#30368"
+msgid "Remove a saved video quality"
+msgstr "Gespeicherte Videoqualität entfernen"
+
+msgctxt "#30369"
+msgid "Remove a saved clip quality"
+msgstr "Gespeicherte Clipqualität entfernen"
+
+msgctxt "#30370"
+msgid "Remove all saved stream qualities"
+msgstr "Alle gespeicherten Streamqualitäten entfernen"
+
+msgctxt "#30371"
+msgid "Remove all saved video qualities"
+msgstr "Alle gespeicherten Videoqualitäten entfernen"
+
+msgctxt "#30372"
+msgid "Remove all saved clip qualities"
+msgstr "Alle gespeicherten Clipqualitäten entfernen"

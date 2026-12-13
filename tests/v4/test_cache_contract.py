@@ -15,7 +15,7 @@ def files():
 
 def test_equivalent_nested_mapping_orders_share_one_cache_entry(monkeypatch):
     calls = []
-    monkeypatch.setattr(gql, 'batch', lambda queries: calls.append(queries) or [{'searchCategories': connection([GAME])}])
+    monkeypatch.setattr(gql, 'batch', lambda queries: calls.append(queries) or [{'games': connection([GAME])}])
     one = {'page': 'list', 'list': 'top_games', 'params': {'logged': {'b': True, 'a': 1}}}
     two = {'params': {'logged': {'a': 1, 'b': True}}, 'list': 'top_games', 'page': 'list'}
     assert pages.load(one) == pages.load(two)

@@ -52,8 +52,11 @@ def _game(node):
 def _person(user):
     """The channel fields of an item: 'login', 'channel' (display name, or the login) and 'avatar'."""
     user = user or {}
-    return {'login': user.get('login') or '', 'channel': clean(user.get('displayName')) or user.get('login') or '',
-            'avatar': user.get('profileImageURL') or ''}
+    person = {'login': user.get('login') or '', 'channel': clean(user.get('displayName')) or user.get('login') or '',
+              'avatar': user.get('profileImageURL') or ''}
+    if user.get('id'):
+        person['channel_id'] = user['id']
+    return person
 
 
 def _tags(stream):
@@ -72,6 +75,8 @@ def live(stream, user=None):
             'game': game, 'game_title': game_title, 'language': (stream.get('language') or '').lower(),
             'mature': bool(stream.get('isMature')), 'tags': _tags(stream)}
     item.update(person)
+    if stream.get('type') in ('rerun', 'vodcast'):
+        item['rerun'] = True
     return item
 
 

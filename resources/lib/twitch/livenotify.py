@@ -35,16 +35,22 @@ def _settings():
             at_start and kodi.setting_bool('live_notify_group_start'))
 
 
-def followed_live():
-    """{login: item} of the followed channels that are live now; raises when Twitch can't be asked."""
+def followed_live(monitor=None):
+    """Followed live channels in first-seen order, or None when Kodi aborts the scan."""
     found, cursor = {}, None
+    visited, seen = set(), set()
     for _ in range(MAX_PAGES):
-        items, cursor = lists.get('followed_live').fetch({}, after=cursor)
+        if monitor is not None and monitor.abortRequested():
+            return None
+        items, cursor = lists.get('followed_live').fetch({}, after=cursor, monitor=monitor, seen=seen)
+        if items is None or (monitor is not None and monitor.abortRequested()):
+            return None
         for item in items:
             if item.get('login'):
-                found[item['login']] = item
-        if not cursor:
+                found.setdefault(item['login'], item)
+        if not cursor or cursor in visited:
             break
+        visited.add(cursor)
     return found
 
 
@@ -61,10 +67,10 @@ def _groups(names):
 class Notifier:
     """Who was live at the last check, and the notifications for those who have started since."""
 
-    def __init__(self, monitor, show=None, fetch=followed_live):
+    def __init__(self, monitor, show=None, fetch=None):
         self.monitor = monitor
         self.show = show or self._show
-        self.fetch = fetch
+        self.fetch = fetch or (lambda: followed_live(self.monitor))
         self.account = None  # the account the known channels belong to
         self.known = None  # logins live at the last check; None before the first one
 
@@ -85,6 +91,8 @@ class Notifier:
         if account != self.account:
             self.account, self.known = account, None
         live = self.fetch()
+        if live is None:
+            return
         first = self.known is None
         new = [item for login, item in live.items() if first or login not in self.known]
         self.known = set(live)

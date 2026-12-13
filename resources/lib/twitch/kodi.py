@@ -113,14 +113,15 @@ def save_json(name, data):
 def _write_json(path, data):
     parent = os.path.dirname(path)
     _ensure_dir(parent)
-    tmp = tempfile.NamedTemporaryFile(mode='w', dir=parent, suffix='.tmp', encoding='utf-8', delete=False)
+    temporary_path = None
     try:
-        with tmp:
+        with tempfile.NamedTemporaryFile(mode='w', dir=parent, suffix='.tmp', encoding='utf-8', delete=False) as tmp:
+            temporary_path = tmp.name
             json.dump(data, tmp)
-        os.replace(tmp.name, path)
+        os.replace(temporary_path, path)
     finally:
-        if os.path.exists(tmp.name):
-            os.unlink(tmp.name)
+        if temporary_path and os.path.exists(temporary_path):
+            os.unlink(temporary_path)
 
 
 def prune_dir(path, max_age):

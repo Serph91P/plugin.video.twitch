@@ -27,6 +27,7 @@ from . import (
     parser,
     playback,
     players,
+    preferences,
     quality,
     signin,
     subscribe,
@@ -55,9 +56,10 @@ def page_url(**desc):
     return url_for('page', desc=desc)
 
 
-def play_url(item):
+def play_url(item, defaults=None):
     """The address that plays a stream, video or clip: play/?live=login, ?video=id or ?clip=slug."""
-    return url_for('play', **{item['kind']: item['id']})
+    default = preferences.default(item['kind'], item.get('login', ''), item.get('channel_id', ''), defaults)
+    return url_for('play', **{item['kind']: item['id']}, quality=default)
 
 
 def _channel_url(login, title):
@@ -68,10 +70,10 @@ def _category_url(name, title):
     return page_url(page='category', name=name, title=title)
 
 
-def item_url(item):
+def item_url(item, defaults=None):
     """Where an item leads: playback, a channel or category page; None for kinds a listing doesn't show."""
     if item['kind'] in PLAYABLE:
-        return play_url(item)
+        return play_url(item, defaults)
     if item['kind'] == 'channel':
         return _channel_url(item['login'], item['title'])
     if item['kind'] == 'category':
@@ -112,6 +114,14 @@ def _choose_quality_entry(item):
     return [(kodi.string(30120), 'PlayMedia(%s)' % choose_quality_url(item))]
 
 
+def _save_quality_entry(item):
+    if item['kind'] not in PLAYABLE or not item.get('login'):
+        return []
+    save = url_for('save_quality', **{item['kind']: item['id']}, login=item['login'],
+                   name=item['channel'], channel_id=item.get('channel_id'))
+    return [(kodi.string(30361), 'RunPlugin(%s)' % save)]
+
+
 def _from_start_entry(item):
     """Play a live stream from the beginning of the broadcast, from its recording."""
     if item['kind'] != 'live':
@@ -150,15 +160,18 @@ def _subscribe_entry(item):
 def _context_menu(item):
     """The context menu of a listed item, in the order the entries are shown."""
     return (_choose_quality_entry(item) + _from_start_entry(item) + _go_to_entries(item) + _follow_entry(item)
-            + _subscribe_entry(item))
+            + _subscribe_entry(item) + _save_quality_entry(item))
 
 
 # Listed items
 def _label(item):
     """The listing's label: a live stream is named by its channel first, as on Twitch's own lists."""
-    if item['kind'] == 'live' and item['title'] != item['channel']:
-        return '%s - %s' % (item['channel'], item['title'])
-    return item['title']
+    title = item['title']
+    if item['kind'] == 'live' and title != item['channel']:
+        title = '%s - %s' % (item['channel'], title)
+    if item.get('rerun') and (color := quality.rerun_color()) != 'none':
+        title = '[COLOR %s]%s[/COLOR]' % (color, title)
+    return title
 
 
 def _art(item):
@@ -237,7 +250,10 @@ def _hls(fetch_master, preference, live, from_start=False):
     """A live stream, past broadcast or recording in progress. `fetch_master(audio_only)` returns the address
     and text. InputStream Adaptive plays it rewritten (manifests: issue #724) while the service serves it;
     FFmpeg Direct, or Adaptive without the service, Twitch's own. A chosen or named rendition is kept."""
-    player = players.chosen(live)
+    if preference and preference.casefold() == 'adaptive':
+        player, preference = players.ADAPTIVE, None
+    else:
+        player = players.chosen(live)
     if player == players.ADAPTIVE and manifests.wanted():
         _, master = fetch_master(True)
         url = _rewritten(master, preference, live, from_start)
@@ -248,7 +264,7 @@ def _hls(fetch_master, preference, live, from_start=False):
         codecs = playback.supported_codecs()
         if player != players.ADAPTIVE or 'HEVC' not in {r['codec'] for r in quality.renditions(master)}:
             url = quality.best_single_rendition(master, codecs) or url
-    elif preference and preference != 'adaptive':
+    elif preference:
         url = quality.choose_from(master, preference) or url
     return players.stream_item(url, live, from_start, player)
 
@@ -259,7 +275,8 @@ def _playable(params):
     preference = params.get('quality')
     if 'live' in params:
         login = params['live']
-        return _hls(lambda audio_only: playback.live_master(login, audio_only), preference, live=True)
+        options = {'h264_only': True} if params.get('retry_h264') == '1' else {}
+        return _hls(lambda audio_only: playback.live_master(login, audio_only, **options), preference, live=True)
     if 'video' in params:
         video_id = params['video']
         return _hls(lambda audio_only: playback.video_master(video_id, audio_only), preference, live=False)
@@ -352,8 +369,9 @@ class Plugin:
 
     def _render_items(self, items):
         """List items, leaving out the kinds a listing doesn't show."""
+        defaults = preferences.load()
         for item in items:
-            url = item_url(item)
+            url = item_url(item, defaults)
             if url:
                 li, folder = list_item(item)
                 self._add(url, li, folder)
@@ -514,11 +532,32 @@ class Plugin:
         except quality.Cancelled:
             xbmcplugin.setResolvedUrl(self.handle, False, xbmcgui.ListItem(offscreen=True))
             return
-        if 'live' in self.params:  # the service stops it when the broadcaster ends the stream
-            livewatch.announce(self.params['live'], self.params['live'], li.getPath())
+        if 'live' in self.params:  # the service watches a live stream once Kodi actually starts it
+            retry = ''
+            if not self.params.get('retry_h264') and self.params.get('quality') != 'choose':
+                retry = url_for('play', **dict(self.params, retry_h264='1'))
+            livewatch.announce(self.params['live'], self.params['live'], li.getPath(), retry=retry)
         xbmcplugin.setResolvedUrl(self.handle, True, li)
         if self.params.get('t') and 'video' in self.params:
             players.start_at(self.params['video'], float(self.params['t']))
+
+    def route_save_quality(self):
+        kind = next((name for name in PLAYABLE if self.params.get(name)), None)
+        login = self.params.get('login', '').lower()
+        if not kind or not login:
+            return self._end(False)
+        name = self.params.get('name') or login
+        key = self.params.get('channel_id') or login
+        chosen = quality.choose_default(kind, self.params[kind])
+        if chosen and preferences.save(kind, key, name, chosen):
+            self._notify(kodi.formatted(30360, chosen, name))
+            self.route_refresh()
+
+    def route_remove_quality(self):
+        removed = preferences.remove(self.params.get('kind'), clear=self.params.get('clear') == 'true')
+        if removed is not None:
+            self._notify(kodi.formatted(30363, removed) if removed else kodi.string(30366))
+            self.route_refresh()
 
     def route_follow(self):
         """Follow or unfollow a channel (from a context menu), asking first; the listing shows the change."""

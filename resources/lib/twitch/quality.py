@@ -8,16 +8,41 @@ import re
 
 import xbmcgui
 
-from . import hls, kodi, playback
+from . import hls, kodi, playback, players
 
 CODEC_NAMES = (('av01', 'AV1'), ('hvc1', 'HEVC'), ('hev1', 'HEVC'), ('avc1', 'H.264'))
 SOURCE_GROUP = 'chunked'  # Twitch's name for the rendition that is the broadcaster's own
 DIMENSIONS = re.compile(r'\d+[xX](\d+)')
 HEIGHT_LABEL = re.compile(r'(?:\d+[xX](\d+)|(\d+)p)', re.IGNORECASE)
+LEGACY_COLORS = (  # noqa: SIM905 -- keep the previous fork's indexed color table legible
+    'aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood '
+    'cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod '
+    'darkgray darkgreen darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon '
+    'darkseagreen darkslateblue '
+    'darkslategray darkturquoise darkviolet deeppink deepskyblue dimgray dodgerblue firebrick floralwhite '
+    'forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow honeydew hotpink indianred '
+    'indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan '
+    'lightgoldenrodyellow lightgrey lightgreen lightpink lightsalmon lightseagreen lightskyblue lightslategray '
+    'lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid '
+    'mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue '
+    'mintcream mistyrose moccasin navajowhite navy none oldlace olive olivedrab orange orangered orchid palegoldenrod '
+    'palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple red rosybrown '
+    'royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray snow '
+    'springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen'
+).split()
 
 
 class Cancelled(Exception):
     """The viewer closed the quality list without picking one."""
+
+
+def rerun_color():
+    value = kodi.setting_string('vodcast_highlight')
+    if value in LEGACY_COLORS:
+        return value
+    if value.isascii() and value.isdecimal() and len(value) <= 3 and int(value) < len(LEGACY_COLORS):
+        return LEGACY_COLORS[int(value)]
+    return 'red'
 
 
 def _codec(codecs):
@@ -120,3 +145,21 @@ def choose_clip(slug, preference='choose'):
     """The named or chosen clip quality, falling back to the best file when no name matches."""
     options = [_clip_option(q, url) for q, url in playback.clip_files(slug)]
     return (_preferred(options, preference) or options[0])['url']
+
+
+def choose_default(kind, identifier):
+    if kind == 'clip':
+        options = [_clip_option(q, url) for q, url in playback.clip_files(identifier)]
+    else:
+        master = playback.live_master if kind == 'live' else playback.video_master
+        _, body = master(identifier)
+        options = renditions(body)
+    labels = [label(item) for item in options]
+    names = ['Source' if item['source'] else item['name'] for item in options]
+    if kind != 'clip' and players.chosen(kind == 'live') == players.ADAPTIVE:
+        labels.insert(0, kodi.string(30364))
+        names.insert(0, 'Adaptive')
+    if not labels:
+        return None
+    picked = xbmcgui.Dialog().select(kodi.string(30361), labels)
+    return names[picked] if 0 <= picked < len(names) else None

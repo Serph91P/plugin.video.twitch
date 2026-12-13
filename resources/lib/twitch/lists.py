@@ -19,13 +19,13 @@ from . import auth, describe, gql, helix, http, kodi, parser
 
 # Fields asked for each kind of node. Pictures come at full HD for fanart; the tiles use a smaller copy of
 # the same address (see parser).
-USER_STREAM = ('id title viewersCount createdAt language isMature freeformTags{name} '
+USER_STREAM = ('id type title viewersCount createdAt language isMature freeformTags{name} '
                'previewImageURL(width:1920,height:1080) game{name displayName}')
-STREAM = USER_STREAM + ' broadcaster{login displayName profileImageURL(width:600)}'
+STREAM = USER_STREAM + ' broadcaster{id login displayName profileImageURL(width:600)}'
 VIDEO = ('id title lengthSeconds viewCount publishedAt broadcastType previewThumbnailURL(width:1920,height:1080) '
-         'game{name displayName} owner{login displayName profileImageURL(width:600)}')
+         'game{name displayName} owner{id login displayName profileImageURL(width:600)}')
 CLIP = ('id slug title viewCount createdAt durationSeconds thumbnailURL(width:1920,height:1080) '
-        'game{name displayName} broadcaster{login displayName profileImageURL(width:600)}')
+        'game{name displayName} broadcaster{id login displayName profileImageURL(width:600)}')
 USER = ('id login displayName description profileImageURL(width:600) offlineImageURL bannerImageURL '
         'followers{totalCount} stream{viewersCount game{displayName}}')
 GAME = 'id name displayName viewersCount boxArtURL(width:570,height:760) tags(tagType:CONTENT){localizedName}'
@@ -137,12 +137,17 @@ class FollowedList:
         if not logins:
             return []
         data = gql.query('query{users(logins:%s){%s}}' % (literal(logins), self.fields))
-        users = {u['login']: u for u in data.get('users') or [] if u}
+        users = {u['login']: u for u in data.get('users') or [] if isinstance(u, dict) and u.get('login')}
         return [users[login] for login in logins if login in users]
 
-    def fetch(self, params, after=None):
+    def fetch(self, params, after=None, monitor=None, seen=None):
         field = 'user_login' if self.live_only else 'broadcaster_login'
         logins, cursor = helix.page(self.path, field, self.first, after)
+        if monitor is not None and monitor.abortRequested():
+            return None, None
+        if seen is not None:
+            logins = list(dict.fromkeys(login for login in logins if login not in seen))
+            seen.update(logins)
         users = self._users(logins)
         if self.live_only:
             users = [u for u in users if u.get('stream')]

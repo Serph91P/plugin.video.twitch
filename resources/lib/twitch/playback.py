@@ -79,8 +79,8 @@ def _checked(url, not_found=None):
     return url, body.decode('utf-8', 'replace')
 
 
-def _master(address, token, audio_only, not_found=None):
-    codecs = supported_codecs()
+def _master(address, token, audio_only, not_found=None, h264_only=False):
+    codecs = CODECS[0] if h264_only else supported_codecs()
     try:
         return _checked(address + '?' + _usher_query(token, audio_only, codecs), not_found=not_found)
     except PlaybackError as failure:
@@ -92,11 +92,12 @@ def _master(address, token, audio_only, not_found=None):
     return _checked(address + '?' + _usher_query(token, audio_only, CODECS[0]), not_found=not_found)
 
 
-def live_master(login, audio_only=False):
+def live_master(login, audio_only=False, h264_only=False):
     """Address and text of a live master playlist, optionally including the audio-only rendition."""
     token = _token('streamPlaybackAccessToken', 'channelName', login)
     # Twitch answers an offline channel with 404 and "Can not find channel".
-    return _master(USHER_LIVE % urllib.parse.quote(login.lower()), token, audio_only, not_found=kodi.string(30071))
+    return _master(USHER_LIVE % urllib.parse.quote(login.lower()), token, audio_only, not_found=kodi.string(30071),
+                   h264_only=h264_only)
 
 
 def video_master(video_id, audio_only=False):

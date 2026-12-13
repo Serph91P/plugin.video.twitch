@@ -26,6 +26,23 @@
                 </setting>
             </group>
             <group id="general_lists" label="30130">
+                <setting id="vodcast_highlight" type="string" label="30222" help="30336">
+                    <level>2</level><default>red</default>
+                    <constraints><options>
+                        <option label="aliceblue">aliceblue</option><option label="aqua">aqua</option>
+                        <option label="blue">blue</option><option label="coral">coral</option>
+                        <option label="crimson">crimson</option><option label="cyan">cyan</option>
+                        <option label="darkblue">darkblue</option><option label="deeppink">deeppink</option>
+                        <option label="gold">gold</option><option label="green">green</option>
+                        <option label="hotpink">hotpink</option><option label="lime">lime</option>
+                        <option label="magenta">magenta</option><option label="none">none</option>
+                        <option label="orange">orange</option><option label="purple">purple</option>
+                        <option label="red">red</option><option label="tomato">tomato</option>
+                        <option label="violet">violet</option><option label="yellow">yellow</option>
+                        <option label="white">white</option>
+                    </options></constraints>
+                    <control type="list" format="string"/>
+                </setting>
                 <setting id="search_history_size" type="integer" label="30236">
                     <level>0</level>
                     <default>25</default>
@@ -168,6 +185,32 @@
                         <dependency type="visible" setting="player">0</dependency>
                     </dependencies>
                     <control type="toggle"/>
+                </setting>
+            </group>
+            <group id="quality_defaults" label="30365">
+                <setting id="remove_default_stream_quality" type="action" label="30367" help="30337">
+                    <level>1</level><control type="button" format="action"/>
+                    <data>RunPlugin(plugin://plugin.video.twitch/remove_quality/?kind=live)</data>
+                </setting>
+                <setting id="remove_default_video_quality" type="action" label="30368" help="30337">
+                    <level>1</level><control type="button" format="action"/>
+                    <data>RunPlugin(plugin://plugin.video.twitch/remove_quality/?kind=video)</data>
+                </setting>
+                <setting id="remove_default_clip_quality" type="action" label="30369" help="30337">
+                    <level>1</level><control type="button" format="action"/>
+                    <data>RunPlugin(plugin://plugin.video.twitch/remove_quality/?kind=clip)</data>
+                </setting>
+                <setting id="clear_default_stream_qualities" type="action" label="30370" help="30338">
+                    <level>2</level><control type="button" format="action"/>
+                    <data>RunPlugin(plugin://plugin.video.twitch/remove_quality/?kind=live&amp;clear=true)</data>
+                </setting>
+                <setting id="clear_default_video_qualities" type="action" label="30371" help="30338">
+                    <level>2</level><control type="button" format="action"/>
+                    <data>RunPlugin(plugin://plugin.video.twitch/remove_quality/?kind=video&amp;clear=true)</data>
+                </setting>
+                <setting id="clear_default_clip_qualities" type="action" label="30372" help="30338">
+                    <level>2</level><control type="button" format="action"/>
+                    <data>RunPlugin(plugin://plugin.video.twitch/remove_quality/?kind=clip&amp;clear=true)</data>
                 </setting>
             </group>
         </category>

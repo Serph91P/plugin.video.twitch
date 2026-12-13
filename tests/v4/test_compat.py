@@ -1,11 +1,13 @@
 """Addresses of earlier versions (?mode=...), as other add-ons, favourites and .strm files use them."""
 import json
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
+import xbmcgui
 import xbmcplugin
-from samples import VIDEO
+from samples import VIDEO, connection
 
-from resources.lib.twitch import compat, gql, pages, playback, players, router
+from resources.lib.twitch import compat, gql, http, pages, playback, players, router
 
 
 @pytest.fixture
@@ -92,6 +94,36 @@ def test_fork_search_bookmark_preserves_query_and_content():
     assert params['desc']['params'] == {'q': 'Chess & Co'}
 
 
+def test_fork_game_search_bookmark_resumes_helix_pagination(monkeypatch, signed_in):
+    calls = []
+
+    def reply(url, headers, **kwargs):
+        parts = urlsplit(url)
+        assert parts.hostname == 'api.twitch.tv' and parts.path == '/helix/search/categories'
+        assert headers['Authorization'] == 'Bearer tok'
+        args = parse_qs(parts.query)
+        assert args['query'] == ['Chess & Co'] and args['first'] == ['25']
+        calls.append(args['after'][0])
+        if calls[-1] == 'CURRENT':
+            return {'data': [{'id': '1', 'name': 'Chess', 'box_art_url': 'https://img.example/chess.jpg'}],
+                    'pagination': {'cursor': 'NEXT'}}
+        return {'data': [{'id': '2', 'name': 'Go'}], 'pagination': {}}
+
+    monkeypatch.setattr(http, 'request_json', reply)
+    router.run(['plugin://plugin.video.twitch/', '1',
+                '?mode=search_results&content=games&query=Chess+%26+Co&after=CURRENT'])
+    assert calls == ['CURRENT']
+    assert xbmcplugin.ENDED == [True]
+    assert [li.label for _, li, _ in xbmcplugin.ITEMS][:1] == ['Chess']
+    next_address = urlsplit(xbmcplugin.ITEMS[-1][0])
+    xbmcplugin.reset()
+    router.run([next_address._replace(query='').geturl(), '1', '?' + next_address.query])
+    assert calls == ['CURRENT', 'NEXT']
+    assert xbmcplugin.ENDED == [True]
+    assert [li.label for _, li, _ in xbmcplugin.ITEMS] == ['Go']
+    assert pages.searches() == ['Chess & Co']
+
+
 def test_fork_id_url_bookmark_keeps_video_and_seek():
     assert compat.translate({
         'mode': 'search_results', 'content': 'id_url', 'query': 'https://www.twitch.tv/videos/42?t=1h2m3s',
@@ -114,3 +146,41 @@ def test_fork_video_lookup_lists_the_result_with_seek_and_remembers_it(monkeypat
     assert xbmcplugin.ENDED == [True]
     assert xbmcplugin.ITEMS[0][0] == 'plugin://plugin.video.twitch/play/?video=42&t=3'
     assert pages.searches() == ['https://www.twitch.tv/videos/42?t=3s']
+
+
+def test_fork_empty_game_results_offer_retry_without_adding_history(monkeypatch, english):
+    english(30192)
+    monkeypatch.setattr(gql, 'batch', lambda queries, **options: [{'searchCategories': connection([])}])
+    router.run(['plugin://plugin.video.twitch/', '1', '?mode=search_results&content=games&query=missing'])
+    assert xbmcplugin.ENDED == [True]
+    assert [(address, li.label, folder) for address, li, folder in xbmcplugin.ITEMS] == [
+        (router.url_for('refresh'), 'Refresh', False),
+    ]
+    assert not pages.searches()
+
+
+@pytest.mark.parametrize('reply', [gql.GQLError('failed'), None, {}, [], {'video': None}, {'video': []}])
+def test_fork_invalid_video_lookup_finishes_once_without_history(monkeypatch, reply):
+    reads = []
+
+    def query(text):
+        reads.append(text)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    monkeypatch.setattr(gql, 'query', query)
+    router.run(['plugin://plugin.video.twitch/', '1', '?mode=search_results&content=id_url&query=42'])
+    assert len(reads) == 1 and 'video(id:"42")' in reads[0]
+    assert xbmcplugin.ENDED == [True]
+    assert not xbmcplugin.ITEMS and not pages.searches() and not xbmcplugin.RESOLVED
+
+
+@pytest.mark.parametrize('mode', ['not_registered', 'collections'])
+def test_unknown_or_removed_legacy_directory_reports_localized_failure(mode, english, no_network):
+    english(30070)
+    router.run(['plugin://plugin.video.twitch/', '1', '?mode=' + mode])
+    assert xbmcplugin.ENDED == [False]
+    assert not xbmcplugin.ITEMS
+    title, message, *_ = xbmcgui.NOTIFICATIONS[0]
+    assert title == 'Twitch' and message and not message.startswith('str')

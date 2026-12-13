@@ -107,6 +107,10 @@ def _search_results(params):
         return 'lookup_video', video_lookup(query)
     key = SEARCH_LISTS.get(params.get('content'))
     if key and query:
+        after = params.get('after')
+        if after and after not in ('MA=', 'MA=='):
+            shelf = {'list': key, 'params': {'q': query}, 'title': query}
+            return 'shelf', {'shelf': shelf, 'cursor': lists.HELIX_CURSOR + after}
         return 'page', {'desc': {'page': 'list', 'list': key, 'params': {'q': query}, 'title': query}}
     return 'search_list', {}
 
@@ -127,7 +131,10 @@ MODES = {
     'list_search': _search,
     'new_search': lambda params: ('search', {'content': params.get('content')}),
     'settings': lambda params: ('settings', {}),
+    'refresh': lambda params: ('refresh', {}),
 }
+LEGACY_MAIN = {'main', 'reset_cache', 'get_token_url', 'edit_qualities', 'maintain', 'watch_history',
+               'clear_watch_history', 'update_token'}
 
 
 def translate(params):
@@ -137,7 +144,7 @@ def translate(params):
     if mode in LIST_PAGES:
         return 'page', {'desc': {'page': LIST_PAGES[mode]}}
     handler = MODES.get(mode)
-    route, args = handler(params) if handler else ('', {})
+    route, args = handler(params) if handler else ('', {}) if mode in LEGACY_MAIN or not mode else ('unknown', {})
     if route == 'play':
         if params.get('ask', '').lower() == 'true':
             args['quality'] = 'choose'

@@ -37,6 +37,7 @@ SHELVES = {
 }
 TITLES = {'home': 30001, 'following': 30002, 'categories': 30003}  # pages whose title isn't in the description
 SHELF_ERRORS = (http.HTTPError, auth.AuthError, gql.GQLError)
+SEARCH_ERRORS = SHELF_ERRORS + (ValueError,)
 
 
 # What a page has
@@ -104,21 +105,36 @@ def _read_header(desc, data):
 def _fetch_batched(desc, specs):
     """The first batches of the GraphQL shelves, and the page header, in one request:
     ({shelf index: [items, cursor]}, header item or None)."""
-    indexes = [i for i, s in enumerate(specs) if lists.get(s['list']).batched]
+    indexing = [lists.get(spec['list']) for spec in specs]
+    indexes = [i for i, adapter in enumerate(indexing) if adapter.batched
+               and not (isinstance(adapter, lists.SearchList) and lists.uses_helix_search())]
     queries = [lists.get(specs[i]['list']).query(specs[i]['params']) for i in indexes]
     header_query = _header_query(desc)
     if header_query:
         queries.append(header_query)
-    replies = gql.batch([(text, None) for text in queries])
+    search_only = bool(indexes) and not header_query and all(isinstance(indexing[i], lists.SearchList) for i in indexes)
+    try:
+        batch_options = {'anonymous': True, 'timeout': lists.SEARCH_TIMEOUT} if search_only else {}
+        replies = gql.batch([(text, None) for text in queries], **batch_options)
+    except SEARCH_ERRORS:
+        if not search_only or not auth.signed_in():
+            raise
+        return {i: _fetch_alone(specs[i], helix_search=True) for i in indexes}, None
     results = {i: list(lists.get(specs[i]['list']).read(data)) for i, data in zip(indexes, replies)}
+    if search_only and auth.signed_in():
+        for i, (items, _) in results.items():
+            if not items:
+                results[i] = _fetch_alone(specs[i], helix_search=True)
     return results, _read_header(desc, replies[-1]) if header_query else None
 
 
-def _fetch_alone(spec):
+def _fetch_alone(spec, helix_search=False):
     """A shelf fetched on its own (the followed channels, from Helix). If it fails, it is left empty so the
     rest of the page still shows."""
     try:
-        return list(lists.get(spec['list']).fetch(spec['params']))
+        adapter = lists.get(spec['list'])
+        fetch = adapter.fetch_helix if helix_search else adapter.fetch
+        return list(fetch(spec['params']))
     except SHELF_ERRORS as exc:
         kodi.log('shelf %s failed: %s' % (spec['list'], exc))
         return [[], None]
@@ -142,11 +158,15 @@ def _cache_key(*parts):
 
 def _cached_fetch(desc, specs, use_cache):
     """_fetch, from the cache when it was done within PAGE_TTL for the same account and shelves."""
-    key = _cache_key('page', desc, [s['list'] for s in specs])
+    search_helix = lists.uses_helix_search() and any(isinstance(lists.get(s['list']), lists.SearchList) for s in specs)
+    key = _cache_key('page', desc, [s['list'] for s in specs], search_helix)
     fetched = kodi.Cache.get(key, PAGE_TTL) if use_cache else None
     if fetched is None:
         fetched = _fetch(desc, specs)
-        kodi.Cache.set(key, fetched)
+        if not any(isinstance(lists.get(s['list']), lists.SearchList) for s in specs) or any(
+            items for items, _ in fetched['batches']
+        ):
+            kodi.Cache.set(key, fetched)
     return fetched
 
 
@@ -174,7 +194,8 @@ def _fetch_more(shelf, cursor):
 
 def more(shelf, cursor):
     """The next batch of a shelf: (items, cursor of the batch after it or None), cached like pages."""
-    key = _cache_key('more', shelf['list'], shelf['params'], cursor)
+    search_helix = not cursor and isinstance(lists.get(shelf['list']), lists.SearchList) and lists.uses_helix_search()
+    key = _cache_key('more', shelf['list'], shelf['params'], cursor, bool(search_helix))
     cached = kodi.Cache.get(key, PAGE_TTL)
     if cached is not None:
         return cached[0], cached[1]

@@ -605,3 +605,19 @@ msgstr ""
 msgctxt "#30191"
 msgid "Could not sign out. Please try again."
 msgstr ""
+
+msgctxt "#30192"
+msgid "Refresh"
+msgstr ""
+
+msgctxt "#30333"
+msgid "Search method"
+msgstr ""
+
+msgctxt "#30334"
+msgid "Website (twitch.tv, fuzzy)"
+msgstr ""
+
+msgctxt "#30335"
+msgid "Helix API (sign-in required)"
+msgstr ""

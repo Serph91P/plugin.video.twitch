@@ -15,7 +15,7 @@ but streaming in English stays in a German list."""
 import json
 import time
 
-from . import describe, gql, helix, kodi, parser
+from . import auth, describe, gql, helix, http, kodi, parser
 
 # Fields asked for each kind of node. Pictures come at full HD for fanart; the tiles use a smaller copy of
 # the same address (see parser).
@@ -149,6 +149,89 @@ class FollowedList:
         return [self.parse(u) for u in users], cursor
 
 
+HELIX_CURSOR = 'helix:'
+SEARCH_TIMEOUT = 15
+
+
+def uses_helix_search():
+    return kodi.setting_string('search_backend') == '1'
+
+
+def _helix_search_node(row, kind):
+    if kind == 'searchCategories':
+        return {'name': row['name'], 'boxArtURL': row.get('box_art_url')}
+    user = {'login': row['broadcaster_login'], 'displayName': row.get('display_name'),
+            'profileImageURL': row.get('thumbnail_url')}
+    if row.get('is_live'):
+        stream = {'title': row.get('title'), 'language': row.get('broadcaster_language'),
+                  'createdAt': row.get('started_at'), 'game': {'name': row.get('game_name')},
+                  'broadcaster': dict(user)}
+        user['stream'] = stream
+    return user.get('stream') if kind == 'searchStreams' else user
+
+
+class SearchList(List):
+    """Anonymous GraphQL search, with a signed-in Helix alternative and distinct paging cursors."""
+
+    def fetch(self, params, after=None):
+        if after and after.startswith(HELIX_CURSOR):
+            return self.fetch_helix(params, after[len(HELIX_CURSOR):])
+        if not after and uses_helix_search():
+            return self.fetch_helix(params)
+        try:
+            result = self.read(gql.query(self.query(params, after=after), anonymous=True, timeout=SEARCH_TIMEOUT))
+        except (gql.GQLError, http.HTTPError, ValueError):
+            if after or not auth.signed_in():
+                raise
+        else:
+            if result[0] or after or not auth.signed_in():
+                return result
+        return self.fetch_helix(params)
+
+    def read(self, data):
+        field = self.path[0]
+        result = data.get(field) if isinstance(data, dict) else None
+        edges = result.get('edges') if isinstance(result, dict) else None
+        if not isinstance(edges, list):
+            return [], None
+        items = []
+        for edge in edges:
+            node = edge.get('node') if isinstance(edge, dict) else None
+            if not isinstance(node, dict):
+                continue
+            if field == 'searchCategories':
+                name = node.get('name') or node.get('displayName')
+                if not name:
+                    continue
+                node = dict(node, name=name)
+            elif field == 'searchUsers':
+                if not (node.get('login') and node.get('displayName')):
+                    continue
+            else:
+                broadcaster = node.get('broadcaster')
+                if not (isinstance(broadcaster, dict) and broadcaster.get('login')):
+                    continue
+            try:
+                items.append(self.parse(node))
+            except (TypeError, ValueError, AttributeError):
+                continue
+        info = result.get('pageInfo')
+        cursor = next((edge.get('cursor') for edge in reversed(edges)
+                       if isinstance(edge, dict) and edge.get('cursor')), None)
+        return items, cursor if isinstance(info, dict) and info.get('hasNextPage') else None
+
+    def fetch_helix(self, params, after=None):
+        kind = self.path[0]
+        categories = kind == 'searchCategories'
+        reply = helix.get('search/categories' if categories else 'search/channels', query=params['q'], first=25,
+                          after=after, live_only='true' if kind == 'searchStreams' else None)
+        node_key = 'name' if categories else 'broadcaster_login'
+        nodes = [_helix_search_node(row, kind) for row in reply.get('data') or []
+                 if isinstance(row, dict) and row.get(node_key)]
+        cursor = (reply.get('pagination') or {}).get('cursor')
+        return [self.parse(node) for node in nodes if node], HELIX_CURSOR + cursor if cursor else None
+
+
 # Query builders
 def _user(login, fields):
     return 'query{user(login:%s){%s}}' % (literal(login), fields)
@@ -209,11 +292,11 @@ LISTS = {
     'follows': FollowedList('channels/followed', USER, parser.channel),
     'followed_games': List(lambda p, a: 'query{currentUser{followedGames(first:100,type:ALL){nodes{%s}}}}' % GAME,
                            ('currentUser', 'followedGames'), parser.category, signed_in=True),
-    'search_streams': List(lambda p, a: 'query{searchStreams(userQuery:%s,%s)%s}'
+    'search_streams': SearchList(lambda p, a: 'query{searchStreams(userQuery:%s,%s)%s}'
                            % (literal(p['q']), a, _connection(STREAM)), ('searchStreams',), parser.live),
-    'search_channels': List(lambda p, a: 'query{searchUsers(userQuery:%s,%s)%s}'
+    'search_channels': SearchList(lambda p, a: 'query{searchUsers(userQuery:%s,%s)%s}'
                             % (literal(p['q']), a, _connection(USER)), ('searchUsers',), parser.channel),
-    'search_games': List(lambda p, a: 'query{searchCategories(query:%s,%s)%s}'
+    'search_games': SearchList(lambda p, a: 'query{searchCategories(query:%s,%s)%s}'
                          % (literal(p['q']), a, _connection(GAME)), ('searchCategories',), parser.category),
 }
 

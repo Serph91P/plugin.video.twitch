@@ -35,30 +35,30 @@ def _data(reply):
     return reply['data']
 
 
-def _send(body, token):
-    return http.request_json(URL, data={'json': body}, headers=_headers(token))
+def _send(body, token, **options):
+    return http.request_json(URL, data={'json': body}, headers=_headers(token), **options)
 
 
-def _post(body, anonymous=False):
+def _post(body, anonymous=False, **options):
     """Send a query (or a list of them); a refused token gets one more try (see auth.recover_token)."""
     token = None if anonymous else auth.access_token()
     try:
-        return _send(body, token)
+        return _send(body, token, **options)
     except http.HTTPError as exc:
         if exc.status == 401 and token:
-            return _send(body, auth.recover_token())
+            return _send(body, auth.recover_token(), **options)
         raise
 
 
-def query(text, variables=None, anonymous=False):
-    return _data(_post(_payload(text, variables), anonymous))
+def query(text, variables=None, anonymous=False, **options):
+    return _data(_post(_payload(text, variables), anonymous, **options))
 
 
-def batch(queries, anonymous=False):
+def batch(queries, anonymous=False, **options):
     """Run several (text, variables) queries in one request; returns their data in order."""
     if not queries:
         return []
-    replies = _post([_payload(text, variables) for text, variables in queries], anonymous)
+    replies = _post([_payload(text, variables) for text, variables in queries], anonymous, **options)
     if not isinstance(replies, list) or len(replies) != len(queries):
         raise GQLError('unexpected batch reply')
     return [_data(reply) for reply in replies]

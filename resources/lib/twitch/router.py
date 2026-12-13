@@ -301,6 +301,7 @@ class Plugin:
             handler = getattr(self, 'route_' + (self.route or 'root'), None)
             if handler is None:
                 kodi.log('unknown route %r' % self.route)
+                self._notify(kodi.string(30070), error=True)
                 return self._end(False)
             return handler()
         except ROUTE_ERRORS as exc:
@@ -405,16 +406,28 @@ class Plugin:
 
     def route_page(self):
         """A page (see pages): its shelves, or a notification of why it is empty."""
-        page = pages.load(self.param_json('desc', {'page': 'home'}))
+        desc = self.param_json('desc', {'page': 'home'})
+        page = pages.load(desc)
+        query = (desc.get('q') if desc['page'] == 'search' else
+                 (desc.get('params') or {}).get('q') if desc.get('list') in compat.SEARCH_LISTS.values() else None)
         if not page['shelves']:
             self._notify(page['message'])
+            if query:
+                self._add_menu(kodi.string(30192), url_for('refresh'), MENU_ART['search'], folder=False)
+        elif query:
+            pages.remember_search(query)
         self._render_page(page)
         self._finish()
+
+    def route_refresh(self):
+        xbmc.executebuiltin('Container.Refresh')
 
     def route_shelf(self):
         """A shelf on its own: a batch of its items, and "Next page" when it goes on."""
         shelf = self.param_json('shelf', {})
         items, cursor = pages.more(shelf, self.params.get('cursor'))
+        if items and shelf['list'] in compat.SEARCH_LISTS.values():
+            pages.remember_search(shelf['params']['q'])
         self._render_items(items)
         self._add_next(shelf, cursor)
         self._finish()
@@ -462,9 +475,13 @@ class Plugin:
     def route_lookup_video(self):
         video = self.params.get('video', '')
         if video.isascii() and video.isdecimal():
-            data = gql.query('query{video(id:%s){%s}}' % (lists.literal(video), lists.VIDEO))
-            if data.get('video'):
-                item = parser.video(data['video'])
+            try:
+                data = gql.query('query{video(id:%s){%s}}' % (lists.literal(video), lists.VIDEO))
+            except pages.SEARCH_ERRORS:
+                data = None
+            node = data.get('video') if isinstance(data, dict) else None
+            if isinstance(node, dict) and node.get('id') == video:
+                item = parser.video(node)
                 query = self.params.get('q')
                 if query:
                     pages.remember_search(query)

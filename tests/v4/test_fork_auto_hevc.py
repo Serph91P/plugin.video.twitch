@@ -1,5 +1,6 @@
 """Automatic codec selection based on observed Kodi decoding, not version guesses."""
 from pathlib import Path
+from types import SimpleNamespace
 from urllib.parse import parse_qs, urlsplit
 from xml.etree import ElementTree as ET
 
@@ -146,13 +147,15 @@ def test_adaptive_without_separate_audio_keeps_one_choice_and_one_master(monkeyp
     assert calls == ['token', 'master', 'choose']
 
 
+@pytest.mark.parametrize('player_mode', [0, 1], ids=['adaptive', 'ffmpeg-direct'])
+@pytest.mark.parametrize('delay', [0, 31], ids=['immediate', 'delayed'])
 @pytest.mark.parametrize('startup_result', ['error', 'kodi-dialog', 'wrong-dialog', 'foreign', 'cancel', 'h264-only'])
-def test_owned_automatic_hevc_startup_failure_retries_once(monkeypatch, startup_result):
+def test_owned_automatic_hevc_startup_failure_retries_once(monkeypatch, startup_result, delay, player_mode):
     monkeypatch.setattr(xbmcgui, '_PROPERTIES', {})
     monkeypatch.setattr(xbmc.Player, 'PLAYED', [])
     monkeypatch.setattr(xbmc, 'BUILTINS', [])
     observe_kodi(monkeypatch, 'hevc')
-    monkeypatch.setitem(xbmcaddon.SETTINGS, 'player', 1)
+    monkeypatch.setitem(xbmcaddon.SETTINGS, 'player', player_mode)
     monkeypatch.setitem(xbmc.CONDITIONS, 'System.AddonIsEnabled(inputstream.ffmpegdirect)', True)
     monkeypatch.setattr(gql, 'query', lambda text: {
         'streamPlaybackAccessToken': {'value': 'fixture', 'signature': 'signed-fixture'},
@@ -166,16 +169,25 @@ def test_owned_automatic_hevc_startup_failure_retries_once(monkeypatch, startup_
         return 200, (FIXTURES / fixture).read_bytes()
 
     monkeypatch.setattr(http, 'request', playlist)
+    now = 100.0
+    monkeypatch.setattr(livewatch, 'time', SimpleNamespace(monotonic=lambda: now))
     router.run(['plugin://plugin.video.twitch/play/', '1', '?live=runner&quality=best'])
     ok, original = xbmcplugin.RESOLVED[-1]
     assert ok and codecs == ['h265,h264']
-    assert original.path.endswith('/hevc/1440p60/index.m3u8') == (startup_result != 'h264-only')
+    if startup_result == 'h264-only':
+        assert original.path.endswith('/h264/source/index.m3u8')
+    elif player_mode:
+        assert original.path.endswith('/hevc/1440p60/index.m3u8')
+    else:
+        assert parse_qs(urlsplit(original.path).query)['supported_codecs'] == ['h265,h264']
 
     player = livewatch.LivePlayer()
     foreign = 'https://other.example/video'
     monkeypatch.setattr(xbmc.Player, 'PLAYING', foreign if startup_result == 'foreign' else original.path)
     # VideoPlayer sends playback-started even when its input/demux open fails before any AV.
     player.onPlayBackStarted()
+    now += delay
+    player.check_startup_failure()  # The service polls before Kodi opens the error dialog, too.
     monkeypatch.setattr(xbmc.Player, 'PLAYING', '')
     if startup_result in ('kodi-dialog', 'wrong-dialog'):
         origin = 'plugin://plugin.video.twitch/play/?live=runner&quality=best'
@@ -198,6 +210,7 @@ def test_owned_automatic_hevc_startup_failure_retries_once(monkeypatch, startup_
     if startup_result not in ('error', 'kodi-dialog'):
         assert xbmc.Player.PLAYED == []
         return
+    assert len(xbmc.Player.PLAYED) == 1
     retry, = xbmc.Player.PLAYED
     path = urlsplit(retry)
     assert parse_qs(path.query) == {'live': ['runner'], 'quality': ['best'], 'retry_h264': ['1']}

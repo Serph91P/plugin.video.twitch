@@ -21,7 +21,7 @@ CHECK = 20  # seconds between checks while a live stream plays
 OFFLINE_CHECKS = 2  # checks in a row that must find the channel offline
 STALLED = 2.0  # seconds: moving less than this between checks counts as not playing
 LOOKUP_ERRORS = (gql.GQLError, http.HTTPError, auth.AuthError)
-STARTUP_WINDOW = 30
+ANNOUNCEMENT_WINDOW = 30  # only for matching a new start to a recent plugin resolution
 STARTUP_TICK = 0.25
 ERROR_DIALOG = 'Window.IsActive(12002)'
 
@@ -93,7 +93,7 @@ class LivePlayer(xbmc.Player):
         self.watch = self.starting = None
         self.startup_failed = False
         channel = _announced(take=False)
-        if channel and self._owns_start(channel) and time.monotonic() - channel['announced_at'] < STARTUP_WINDOW:
+        if channel and self._owns_start(channel) and time.monotonic() - channel['announced_at'] < ANNOUNCEMENT_WINDOW:
             self.starting = channel
             xbmcgui.Window(10000).clearProperty(PROPERTY)
 
@@ -132,20 +132,18 @@ class LivePlayer(xbmc.Player):
         watch, self.watch = self.watch, None
         pending, self.starting = self.starting, None
         self.startup_failed = False
-        if pending and pending['startup_retry'] and time.monotonic() - pending['announced_at'] < STARTUP_WINDOW:
+        if pending and pending['startup_retry']:
             self.play(pending['retry'])
         elif watch and watch.retry:
             self.play(watch.retry)
 
     def check_startup_failure(self):
         # Omega/Piers show the core error dialog before sending the same stop event as a user cancel.
-        # Only the exact native playback error for a bound, not-yet-started attempt can arm the retry.
+        # A bound attempt lasts until Kodi reports a player event, not until the announcement expires.
         pending = self.starting
         if not pending or not pending['startup_retry'] or self.startup_failed:
             return
-        if time.monotonic() - pending['announced_at'] >= STARTUP_WINDOW:
-            self.starting = None
-            return
+
         heading = xbmc.getLocalizedString(16026)
         if (heading and xbmc.getCondVisibility(ERROR_DIALOG) and self._owns_start(pending)
                 and xbmc.getInfoLabel('Control.GetLabel(1)') == heading

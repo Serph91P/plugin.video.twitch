@@ -45,6 +45,10 @@ def supported_codecs():
     return CODECS.get(selected, CODECS[0])
 
 
+def automatic_hevc():
+    return kodi.setting_string('codecs') in ('', str(AUTO_CODECS)) and players.knows_hevc()
+
+
 def _usher_query(token, audio_only=False, codecs=None):
     """The playlist's query: the signed token, every rendition up to the source, and the codecs allowed. The
     audio-only rendition is left out unless asked for (manifests uses it as the audio of past broadcasts):

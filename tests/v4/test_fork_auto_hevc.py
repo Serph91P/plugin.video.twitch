@@ -9,7 +9,7 @@ import xbmcaddon
 import xbmcgui
 import xbmcplugin
 
-from resources.lib.twitch import gql, http, kodi, livewatch, players, router
+from resources.lib.twitch import gql, http, kodi, livewatch, manifests, players, router
 
 FIXTURES = Path(__file__).parents[1] / 'fixtures'
 MASTER = 'enhanced_master.m3u8'
@@ -111,3 +111,102 @@ def test_auto_adaptive_preserves_hevc_and_h264_variants_in_the_master(monkeypatc
     ok, item = xbmcplugin.RESOLVED[0]
     assert ok and item.path == urls[0] and item.properties['inputstream'] == players.ADAPTIVE
     assert parse_qs(urlsplit(urls[0]).query)['supported_codecs'] == ['h265,h264']
+
+
+@pytest.mark.parametrize(('kind', 'token_field'), [
+    ('live', 'streamPlaybackAccessToken'), ('video', 'videoPlaybackAccessToken'),
+])
+def test_adaptive_without_separate_audio_keeps_one_choice_and_one_master(monkeypatch, kind, token_field):
+    monkeypatch.setattr(xbmcgui, '_PROPERTIES', {manifests.PORT_PROPERTY: '5000'})
+    lines = (FIXTURES / H264).read_bytes().splitlines()
+    master = b'\n'.join(lines[:1] + lines[4:])  # omit just the audio-only variant
+    calls = []
+
+    def token(text):
+        assert token_field in text
+        calls.append('token')
+        return {token_field: {'value': 'fixture', 'signature': 'signed-fixture'}}
+
+    def playlist(url, **kwargs):
+        calls.append('master' if urlsplit(url).hostname == 'usher.ttvnw.net' else 'rendition')
+        return 200, master
+
+    def pick(self, title, labels):
+        calls.append('choose')
+        assert '1080p60' in labels[0]
+        return 0
+
+    monkeypatch.setattr(gql, 'query', token)
+    monkeypatch.setattr(http, 'request', playlist)
+    monkeypatch.setattr(xbmcgui.Dialog, 'select', pick)
+    router.run(['plugin://plugin.video.twitch/play/', '1', f'?{kind}=42&quality=choose'])
+    ok, item = xbmcplugin.RESOLVED[0]
+    assert ok and item.path.endswith('/h264/source/index.m3u8')
+    assert item.properties['inputstream'] == players.ADAPTIVE
+    assert calls == ['token', 'master', 'choose']
+
+
+@pytest.mark.parametrize('startup_result', ['error', 'kodi-dialog', 'wrong-dialog', 'foreign', 'cancel', 'h264-only'])
+def test_owned_automatic_hevc_startup_failure_retries_once(monkeypatch, startup_result):
+    monkeypatch.setattr(xbmcgui, '_PROPERTIES', {})
+    monkeypatch.setattr(xbmc.Player, 'PLAYED', [])
+    monkeypatch.setattr(xbmc, 'BUILTINS', [])
+    observe_kodi(monkeypatch, 'hevc')
+    monkeypatch.setitem(xbmcaddon.SETTINGS, 'player', 1)
+    monkeypatch.setitem(xbmc.CONDITIONS, 'System.AddonIsEnabled(inputstream.ffmpegdirect)', True)
+    monkeypatch.setattr(gql, 'query', lambda text: {
+        'streamPlaybackAccessToken': {'value': 'fixture', 'signature': 'signed-fixture'},
+    })
+    codecs = []
+
+    def playlist(url, **kwargs):
+        codec = parse_qs(urlsplit(url).query)['supported_codecs'][0]
+        codecs.append(codec)
+        fixture = H264 if codec == 'h264' or startup_result == 'h264-only' else MASTER
+        return 200, (FIXTURES / fixture).read_bytes()
+
+    monkeypatch.setattr(http, 'request', playlist)
+    router.run(['plugin://plugin.video.twitch/play/', '1', '?live=runner&quality=best'])
+    ok, original = xbmcplugin.RESOLVED[-1]
+    assert ok and codecs == ['h265,h264']
+    assert original.path.endswith('/hevc/1440p60/index.m3u8') == (startup_result != 'h264-only')
+
+    player = livewatch.LivePlayer()
+    foreign = 'https://other.example/video'
+    monkeypatch.setattr(xbmc.Player, 'PLAYING', foreign if startup_result == 'foreign' else original.path)
+    # VideoPlayer sends playback-started even when its input/demux open fails before any AV.
+    player.onPlayBackStarted()
+    monkeypatch.setattr(xbmc.Player, 'PLAYING', '')
+    if startup_result in ('kodi-dialog', 'wrong-dialog'):
+        origin = 'plugin://plugin.video.twitch/play/?live=runner&quality=best'
+        monkeypatch.setitem(xbmc.INFO_LABELS, 'Player.FilenameAndPath', origin)
+        monkeypatch.setitem(xbmc.LOCALIZED, 16026, 'Playback failed')
+        monkeypatch.setitem(xbmc.LOCALIZED, 16027, 'One or more items failed to play.')
+        monkeypatch.setitem(xbmc.INFO_LABELS, 'Control.GetLabel(1)', 'Playback failed')
+        message = 'One or more items failed to play.' if startup_result == 'kodi-dialog' else 'Other message'
+        monkeypatch.setitem(xbmc.INFO_LABELS, 'Control.GetLabel(9)', message)
+        monkeypatch.setitem(xbmc.CONDITIONS, 'Window.IsActive(12002)', True)
+        player.check_startup_failure()
+        expected_commands = ['Dialog.Close(12002)'] if startup_result == 'kodi-dialog' else []
+        assert expected_commands == xbmc.BUILTINS
+        player.onPlayBackStopped()
+    elif startup_result == 'cancel':
+        player.onPlayBackStopped()
+    else:
+        player.onPlayBackError()
+
+    if startup_result not in ('error', 'kodi-dialog'):
+        assert xbmc.Player.PLAYED == []
+        return
+    retry, = xbmc.Player.PLAYED
+    path = urlsplit(retry)
+    assert parse_qs(path.query) == {'live': ['runner'], 'quality': ['best'], 'retry_h264': ['1']}
+    router.run([path._replace(query='').geturl(), '1', '?' + path.query])
+    ok, replacement = xbmcplugin.RESOLVED[-1]
+    assert ok and replacement.path.endswith('/h264/source/index.m3u8')
+    assert replacement.properties == original.properties
+    assert codecs == ['h265,h264', 'h264']
+    monkeypatch.setattr(xbmc.Player, 'PLAYING', replacement.path)
+    player.onPlayBackStarted()
+    player.onPlayBackError()
+    assert len(xbmc.Player.PLAYED) == 1

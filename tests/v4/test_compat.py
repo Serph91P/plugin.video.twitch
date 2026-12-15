@@ -5,7 +5,7 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 import xbmcgui
 import xbmcplugin
-from samples import VIDEO, connection
+from samples import CLIP, STREAM, VIDEO, connection
 
 from resources.lib.twitch import compat, gql, http, pages, playback, players, router
 
@@ -80,6 +80,64 @@ def test_router_lists_an_old_list_address(monkeypatch, user_ids):
                 '?mode=channel_video_list&broadcast_type=upload&channel_id=123'])
     assert loaded == [json.loads(json.dumps({'page': 'list', 'list': 'channel_videos', 'title': 'runner',
                                              'params': {'login': 'runner', 'type': 'UPLOAD'}}))]
+
+
+@pytest.mark.parametrize(('query', 'field', 'node', 'play'), [
+    ('?mode=game_streams&game=743', 'streams', STREAM, 'live=runner'),
+    ('?mode=clips_list&game_id=743', 'clips', CLIP, 'clip=FunnyClipSlug'),
+    ('?mode=channel_video_list&broadcast_type=archive&game=743', 'videos', VIDEO, 'video=2939600059'),
+])
+def test_fork_category_bookmark_opens_the_saved_result_kind(monkeypatch, query, field, node, play):
+    calls = []
+
+    def reply(text, **kwargs):
+        calls.append(text)
+        assert 'game(id:"743")' in text and '%s(' % field in text
+        nodes = [dict(node, broadcastType='HIGHLIGHT', id='7'), node] if field == 'videos' else [node]
+        return {'game': {field: connection(nodes, more=True)}}
+
+    monkeypatch.setattr(gql, 'query', reply)
+    monkeypatch.setattr(gql, 'batch', lambda queries, **kwargs: [reply(text) for text, _ in queries])
+    router.run(['plugin://plugin.video.twitch/', '1', query])
+    assert len(calls) == 1 and xbmcplugin.ENDED == [True]
+    address, _, folder = xbmcplugin.ITEMS[0]
+    assert not folder and play in address
+    assert len(xbmcplugin.ITEMS) == 2 and xbmcplugin.ITEMS[1][2]  # Next page
+
+
+def test_fork_category_video_menu_links_to_each_kind(no_network, english):
+    english(30022, 30023, 30024, 30025)
+    router.run(['plugin://plugin.video.twitch/', '1', '?mode=channel_videos&game=743&game_name=Chess'])
+    assert xbmcplugin.ENDED == [True]
+    assert {li.label for _, li, _ in xbmcplugin.ITEMS} == {
+        'Past broadcasts', 'Highlights', 'Uploads', 'Popular clips',
+    }
+    for address, _, folder in xbmcplugin.ITEMS:
+        assert folder
+        desc = json.loads(parse_qs(urlsplit(address).query)['desc'][0])
+        assert desc['params']['id'] == '743'
+    assert {json.loads(parse_qs(urlsplit(address).query)['desc'][0])['params'].get('type')
+            for address, _, _ in xbmcplugin.ITEMS} == {'ARCHIVE', 'HIGHLIGHT', 'UPLOAD', None}
+
+
+def test_fork_category_uploads_can_page_past_other_broadcast_types(monkeypatch, english):
+    english(30028)
+
+    def reply(text):
+        assert 'game(id:"743")' in text and 'videos(' in text
+        if 'after:"c0"' not in text:
+            return {'game': {'videos': connection([VIDEO], more=True)}}
+        return {'game': {'videos': connection([dict(VIDEO, broadcastType='UPLOAD', id='7')])}}
+
+    monkeypatch.setattr(gql, 'query', reply)
+    router.run(['plugin://plugin.video.twitch/', '1', '?mode=channel_video_list&broadcast_type=upload&game=743'])
+    (address, item, folder), = xbmcplugin.ITEMS
+    assert folder and item.label == 'Next page'
+    target = urlsplit(address)
+    xbmcplugin.reset()
+    router.run([target._replace(query='').geturl(), '1', '?' + target.query])
+    (address, _, folder), = xbmcplugin.ITEMS
+    assert not folder and 'video=7' in address and xbmcplugin.ENDED == [True]
 
 
 def test_router_without_mode_is_the_main_menu():

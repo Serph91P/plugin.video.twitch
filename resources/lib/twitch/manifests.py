@@ -59,6 +59,10 @@ def _is_video(attrs):
     return any(codec.startswith(VIDEO_CODECS) for codec in codecs(attrs))
 
 
+def has_separate_audio(master):
+    return any(not _is_video(attrs) for attrs, _ in hls.variants(master))
+
+
 def _video_only(attrs):
     """A video rendition's attributes with only its video codec, and the audio taken from the audio group."""
     video = [codec for codec in codecs(attrs) if codec.startswith(VIDEO_CODECS)]

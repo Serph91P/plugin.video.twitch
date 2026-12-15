@@ -242,8 +242,25 @@ def _user(login, fields):
     return 'query{user(login:%s){%s}}' % (literal(login), fields)
 
 
-def _game(name, fields):
-    return 'query{game(name:%s){%s}}' % (literal(name), fields)
+def _game(params, fields):
+    key = 'id' if 'id' in params else 'name'
+    return 'query{game(%s:%s){%s}}' % (key, literal(params[key]), fields)
+
+
+def _game_videos(params, args):
+    return _game(params, 'videos(%s,sort:VIEWS%s)%s'
+                 % (args, _in_language('languages', quoted=True), _connection(VIDEO)))
+
+
+class GameVideosByType(List):
+    """The category endpoint has no type argument; filter each page without losing its upstream cursor."""
+    batched = False
+
+    def fetch(self, params, after=None):
+        data = gql.query(self.query(params, after=after))
+        videos = _dig(data, self.path)
+        nodes, cursor = _page_of(videos, lambda node: node)
+        return [parser.video(node) for node in nodes if node.get('broadcastType') == params['type']], cursor
 
 
 # Readers for replies that aren't a connection
@@ -276,15 +293,15 @@ LISTS = {
     'top_streams': List(lambda p, a: 'query{streams(%s%s)%s}' % (a, _top_options(), _connection(STREAM)),
                         ('streams',), parser.live),
     'top_games': List(lambda p, a: 'query{games(%s)%s}' % (a, _connection(GAME)), ('games',), parser.category),
-    'game_streams': List(lambda p, a: _game(p['name'], 'streams(%s,options:{sort:VIEWER_COUNT%s})%s'
+    'game_streams': List(lambda p, a: _game(p, 'streams(%s,options:{sort:VIEWER_COUNT%s})%s'
                                          % (a, _in_language('broadcasterLanguages'), _connection(STREAM))),
                          ('game', 'streams'), parser.live),
-    'game_clips': List(lambda p, a: _game(p['name'], 'clips(%s,criteria:{period:LAST_WEEK%s})%s'
-                                       % (a, _in_language('languages'), _connection(CLIP))),
+    'game_clips': List(lambda p, a: _game(p, 'clips(%s,criteria:{period:%s%s})%s'
+                                       % (a, 'ALL_TIME' if p.get('period') == 'ALL_TIME' else 'LAST_WEEK',
+                                          _in_language('languages'), _connection(CLIP))),
                        ('game', 'clips'), parser.clip),
-    'game_videos': List(lambda p, a: _game(p['name'], 'videos(%s,sort:VIEWS%s)%s'
-                                        % (a, _in_language('languages', quoted=True), _connection(VIDEO))),
-                        ('game', 'videos'), parser.video),
+    'game_videos': List(_game_videos, ('game', 'videos'), parser.video),
+    'game_videos_by_type': GameVideosByType(_game_videos, ('game', 'videos')),
     'channel_live': List(lambda p, a: _user(p['login'], 'login displayName profileImageURL(width:600) stream{%s}'
                                          % USER_STREAM), read=_read_channel_live),
     'channel_schedule': List(lambda p, a: _user(p['login'], SCHEDULE), read=_read_schedule),

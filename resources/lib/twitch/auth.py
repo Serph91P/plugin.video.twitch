@@ -9,8 +9,11 @@ also brings the account's Turbo or subscriber benefits to playback.
 Accounts live in accounts.json in the add-on's profile:
     {'active': account_id or None, 'accounts': {account_id: {name, user_id, avatar, scopes, access_token,
                                                              refresh_token, expires_at, added}}}"""
+import os
+import sqlite3
 import time
 import uuid
+from contextlib import closing, contextmanager
 
 from . import http, kodi
 
@@ -46,6 +49,18 @@ def _save(data):
     kodi.save_json(STORE, data)
 
 
+@contextmanager
+def _account_write():
+    """Serialize short JSON mutations across Kodi's separate service/plugin interpreters.
+
+    SQLite supplies the cross-platform lock; it holds no account data. Never hold it over HTTP.
+    """
+    os.makedirs(kodi.PROFILE, exist_ok=True)
+    with closing(sqlite3.connect(os.path.join(kodi.PROFILE, 'accounts.lock.sqlite'))) as lock:
+        lock.execute('BEGIN IMMEDIATE')
+        yield _store()
+
+
 def accounts():
     """List of (account_id, name) in sign-in order."""
     data = _store()
@@ -73,9 +88,9 @@ def user_id():
 
 def set_active(account_id):
     """Switch to another signed-in account (or sign out of all of them, with an unknown id)."""
-    data = _store()
-    data['active'] = account_id if account_id in data['accounts'] else None
-    _save(data)
+    with _account_write() as data:
+        data['active'] = account_id if account_id in data['accounts'] else None
+        _save(data)
 
 
 # The device-code flow
@@ -133,22 +148,23 @@ def _account_of_user(data, twitch_user_id):
 
 def add_account(token, name, user_id='', avatar=''):
     """Remember a signed-in account (replacing an earlier sign-in of the same user) and make it active."""
-    data = _store()
-    account_id = _account_of_user(data, user_id) or uuid.uuid4().hex[:12]
-    earlier = data['accounts'].get(account_id, {})
-    data['accounts'][account_id] = {
-        'name': name,
-        'user_id': user_id,
-        'scopes': SCOPES,
-        'avatar': avatar,
-        'access_token': token['access_token'],
-        'refresh_token': token.get('refresh_token', ''),
-        'expires_at': _expiry(token),
-        'added': earlier.get('added') or time.time(),  # keeps its place in the account list
-    }
-    data['active'] = account_id
-    _save(data)
-    return account_id
+    with _account_write() as data:
+        account_id = _account_of_user(data, user_id) or uuid.uuid4().hex[:12]
+        earlier = data['accounts'].get(account_id, {})
+        data['accounts'][account_id] = {
+            'name': name,
+            'user_id': user_id,
+            'scopes': SCOPES,
+            'avatar': avatar,
+            'access_token': token['access_token'],
+            'refresh_token': token.get('refresh_token', ''),
+            'expires_at': _expiry(token),
+            'added': earlier.get('added') or time.time(),  # keeps its place in the account list
+            'sign_in': uuid.uuid4().hex,
+        }
+        data['active'] = account_id
+        _save(data)
+        return account_id
 
 
 def remove_account(account_id):
@@ -159,17 +175,16 @@ def remove_account(account_id):
         return
     if account.get('access_token'):
         http.request(REVOKE_URL, data={'client_id': CLIENT_ID, 'token': account['access_token']})
-    data['accounts'].pop(account_id)
-    if data.get('active') == account_id:
-        data['active'] = None
-    _save(data)
+    with _account_write() as current:
+        latest = current['accounts'].get(account_id)
+        if latest and latest.get('sign_in') == account.get('sign_in'):
+            _forget(current, account_id)
 
 
-def _drop_active(data, key):
-    """Sign the active account out after Twitch refused both its token and a refresh."""
-    kodi.log('token of account %s rejected, signing it out' % key)
+def _forget(data, key):
     data['accounts'].pop(key, None)
-    data['active'] = None
+    if data['active'] == key:
+        data['active'] = None
     _save(data)
 
 
@@ -204,9 +219,7 @@ def _take_refreshed(account, reply):
 def access_token(force_refresh=False):
     """Valid access token for the active account, refreshing it when it is due (or when forced). None when
     signed out; AuthError, and the account signed out, when Twitch won't refresh it."""
-    data = _store()
-    key = data.get('active')
-    account = data['accounts'].get(key) if key else None
+    key, account = active_account()
     if not account:
         return None
     if not force_refresh and not _due(account):
@@ -214,11 +227,20 @@ def access_token(force_refresh=False):
     try:
         reply = _refresh(account)
     except AuthError:
-        _drop_active(data, key)
+        with _account_write() as current:
+            if current['active'] == key and current['accounts'].get(key) == account:
+                kodi.log('token of account %s rejected, signing it out' % key)
+                _forget(current, key)
         raise
-    _take_refreshed(account, reply)
-    _save(data)
-    return account['access_token']
+    with _account_write() as current:
+        latest = current['accounts'].get(key)
+        if latest == account:
+            _take_refreshed(latest, reply)
+            _save(current)
+        # A switched/removed/replaced account must not supply a token to the in-flight call.
+        if current['active'] == key and latest and latest.get('sign_in') == account.get('sign_in'):
+            return latest['access_token']
+    return None
 
 
 def recover_token():

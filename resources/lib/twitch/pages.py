@@ -173,7 +173,7 @@ def _cached_fetch(desc, specs, use_cache):
 def _filled_shelves(specs, batches):
     """The shelves with their first batch, leaving out the empty ones."""
     shelves = [dict(spec, items=items, cursor=cursor) for spec, (items, cursor) in zip(specs, batches)]
-    return [s for s in shelves if s['items']]
+    return [s for s in shelves if s['items'] or (s['list'] == 'game_videos_by_type' and s['cursor'])]
 
 
 def load(desc, use_cache=True):

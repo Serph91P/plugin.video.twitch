@@ -50,21 +50,27 @@ def _play(params):
 
 def _channel_page(params):
     """?mode=channel_videos: the channel's page."""
+    if params.get('game'):
+        return 'category_videos', {'game_id': params['game'], 'name': params.get('game_name')}
     login = login_of(params)
     return 'page', {'desc': {'page': 'channel', 'login': login, 'title': params.get('display_name') or login}}
 
 
 def _channel_video_list(params):
     """?mode=channel_video_list: one kind of the channel's videos (the first, when several are named)."""
-    login = login_of(params)
     first = (params.get('broadcast_type') or 'archive').split(',')[0].strip().lower()
     video_type = BROADCAST_TYPES.get(first, 'ARCHIVE')
+    if params.get('game'):
+        return _category_list('game_videos_by_type', params['game'], type=video_type)
+    login = login_of(params)
     return 'page', {'desc': {'page': 'list', 'list': 'channel_videos', 'title': login,
                              'params': {'login': login, 'type': video_type}}}
 
 
 def _clips_list(params):
-    """?mode=clips_list: a channel's clips; the main menu when it named only a category by id."""
+    """?mode=clips_list: a channel's or category's clips."""
+    if params.get('game_id'):
+        return _category_list('game_clips', params['game_id'], period='ALL_TIME')
     if not (params.get('channel_id') or params.get('channel_name')):
         return '', {}
     login = login_of(params)
@@ -73,10 +79,17 @@ def _clips_list(params):
 
 def _category_page(params):
     """?mode=game_streams (game) or ?mode=game_lists (game_name): the category's page."""
-    name = params.get('game') or params.get('game_name') or ''
+    game = params.get('game', '')
+    if game.isascii() and game.isdecimal():
+        return _category_list('game_streams', game)
+    name = game or params.get('game_name') or ''
     if not name:
         return '', {}
     return 'page', {'desc': {'page': 'category', 'name': name, 'title': name}}
+
+
+def _category_list(key, game_id, **params):
+    return 'page', {'desc': {'page': 'list', 'list': key, 'params': dict(params, id=game_id)}}
 
 
 def video_lookup(query):

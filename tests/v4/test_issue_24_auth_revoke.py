@@ -61,6 +61,44 @@ def test_failed_revoke_preserves_persisted_and_active_account(monkeypatch, signe
     assert xbmcgui.NOTIFICATIONS[0][1] == kodi.string(30191)
 
 
+@pytest.mark.parametrize('action', ['switch', 'revoke', 'replace'])
+@pytest.mark.parametrize('refused', [False, True])
+def test_delayed_refresh_cannot_undo_a_confirmed_account_change(monkeypatch, signed_in, action, refused):
+    first, _ = auth.active_account()
+    second = auth.add_account({'access_token': 'other-token'}, 'Other', '99')
+    auth.set_active(first)
+    revoked = []
+    monkeypatch.setattr(xbmcgui.Dialog, 'yesno', lambda *args: True)
+    monkeypatch.setattr(http, 'request', lambda url, data: revoked.append((url, data['token'])))
+
+    def finish_after_ui_change(url, data):
+        assert url == auth.TOKEN_URL and data['refresh_token'] == 'ref'
+        if action == 'switch':
+            auth.set_active(second)
+        elif action == 'revoke':
+            assert signin.sign_out()
+        else:
+            assert auth.add_account({'access_token': 'new-sign-in'}, 'Tester', '42') == first
+        if refused:
+            raise http.HTTPError(400, b'{"message":"refused"}')
+        return {'access_token': 'late-refresh', 'refresh_token': 'late-refresh-token'}
+
+    monkeypatch.setattr(http, 'request_json', finish_after_ui_change)
+    if refused:
+        with pytest.raises(auth.AuthError):
+            auth.access_token(force_refresh=True)
+    else:
+        assert auth.access_token(force_refresh=True) is None
+    stored = kodi.load_json(auth.STORE)
+    assert stored['active'] == {'switch': second, 'revoke': None, 'replace': first}[action]
+    assert stored['accounts'][second]['access_token'] == 'other-token'
+    if action == 'revoke':
+        assert first not in stored['accounts']
+        assert revoked == [(auth.REVOKE_URL, 'tok')]
+    elif action == 'replace':
+        assert stored['accounts'][first]['access_token'] == 'new-sign-in'
+
+
 class Reply(io.BytesIO):
     status = 200
     headers = Message()

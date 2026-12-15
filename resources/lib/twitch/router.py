@@ -234,11 +234,10 @@ def _restored_audio(master, undated):
     return (lambda audio_url: url) if url else None
 
 
-def _rewritten(master, preference, live, from_start=False):
+def _rewritten(master, keep, live, from_start=False):
     """The local address of Twitch's master playlist rewritten for Adaptive (manifests), keeping only the
     rendition the viewer picked or named; None when there is nothing to rewrite. A finished past broadcast
     also gets its muted parts' sound back where it can (not a recording in progress: its playlist still grows)."""
-    keep = quality.choose_from(master, preference) if preference else None
     audio = None if live else manifests.vod_audio_address(master, keep)
     if not live and not from_start:
         audio = _restored_audio(master, undated=audio is not None) or audio
@@ -254,24 +253,30 @@ def _hls(fetch_master, preference, live, from_start=False):
         player, preference = players.ADAPTIVE, None
     else:
         player = players.chosen(live)
-    if player == players.ADAPTIVE and manifests.wanted():
-        _, master = fetch_master(True)
-        url = _rewritten(master, preference, live, from_start)
-        if url:
-            return players.stream_item(url, live, from_start, player)
-    url, master = fetch_master(False)
-    if preference == 'best':
+    rewrite = player == players.ADAPTIVE and manifests.wanted()
+    url, master = fetch_master(rewrite)
+    keep = quality.choose_from(master, preference) if preference and preference != 'best' else None
+    rewritten = None
+    if rewrite and manifests.has_separate_audio(master):
+        rewritten = _rewritten(master, keep, live, from_start)
+        if not rewritten and not keep:
+            # Do not expose an audio-only rendition to Adaptive when it could not be split.
+            url, master = fetch_master(False)
+    offered = None
+    if not rewritten and preference == 'best':
         codecs = playback.supported_codecs()
-        if player != players.ADAPTIVE or 'HEVC' not in {r['codec'] for r in quality.renditions(master)}:
-            url = quality.best_single_rendition(master, codecs) or url
-    elif preference:
-        url = quality.choose_from(master, preference) or url
-    return players.stream_item(url, live, from_start, player)
+        offered = quality.renditions(master)
+        if player != players.ADAPTIVE or not any(r['codec'] == 'HEVC' for r in offered):
+            keep = quality.best_single_rendition(master, codecs)
+    auto_hevc = False
+    if live and preference != 'choose' and playback.automatic_hevc():
+        offered = quality.renditions(master) if offered is None else offered
+        auto_hevc = any(r['codec'] == 'HEVC' and (not keep or r['url'] == keep) for r in offered)
+    return players.stream_item(rewritten or keep or url, live, from_start, player), auto_hevc
 
 
 def _playable(params):
-    """The resolved item for play/?live=, ?video=, ?from_start= or ?clip=, with &quality=choose to pick the
-    quality first; PlaybackError for anything else, quality.Cancelled when the quality list was closed."""
+    """(Resolved item, automatic live HEVC candidate); a closed picker raises quality.Cancelled."""
     preference = params.get('quality')
     if 'live' in params:
         login = params['live']
@@ -286,7 +291,7 @@ def _playable(params):
                     from_start=True)
     if 'clip' in params:
         slug = params['clip']
-        return _clip_item(quality.choose_clip(slug, preference) if preference else playback.clip_url(slug))
+        return _clip_item(quality.choose_clip(slug, preference) if preference else playback.clip_url(slug)), False
     raise playback.PlaybackError('nothing to play')
 
 
@@ -297,6 +302,7 @@ class Plugin:
         self.base = argv[0]
         self.handle = int(argv[1]) if len(argv) > 1 and argv[1].lstrip('-').isdigit() else -1
         query = argv[2][1:] if len(argv) > 2 and argv[2].startswith('?') else ''
+        self.address = self.base + ('?' + query if query else '')
         self.params = dict(urllib.parse.parse_qsl(query))
         self.route = urllib.parse.urlsplit(self.base).path.strip('/')
 
@@ -441,6 +447,18 @@ class Plugin:
         self._render_page(page)
         self._finish()
 
+    def route_category_videos(self):
+        """The old category video submenu, scoped to the saved game rather than an empty channel."""
+        game_id = self.params.get('game_id')
+        if not game_id:
+            return self._end(False)
+        for kind, label in (('ARCHIVE', 30022), ('UPLOAD', 30024), ('HIGHLIGHT', 30023), (None, 30025)):
+            key = 'game_videos_by_type' if kind else 'game_clips'
+            params = {'id': game_id, **({'type': kind} if kind else {'period': 'ALL_TIME'})}
+            address = page_url(page='list', list=key, params=params, title=self.params.get('name') or '')
+            self._add_menu(kodi.string(label), address, MENU_ART['categories'])
+        self._end()
+
     def route_refresh(self):
         xbmc.executebuiltin('Container.Refresh')
 
@@ -528,7 +546,7 @@ class Plugin:
         """Resolve a stream, video or clip for Kodi's player; with t=<seconds>, start a video there. Closing the
         quality list stops quietly: Kodi is told nothing will play, with no error to show."""
         try:
-            li = _playable(self.params)
+            li, auto_hevc = _playable(self.params)
         except quality.Cancelled:
             xbmcplugin.setResolvedUrl(self.handle, False, xbmcgui.ListItem(offscreen=True))
             return
@@ -536,7 +554,8 @@ class Plugin:
             retry = ''
             if not self.params.get('retry_h264') and self.params.get('quality') != 'choose':
                 retry = url_for('play', **dict(self.params, retry_h264='1'))
-            livewatch.announce(self.params['live'], self.params['live'], li.getPath(), retry=retry)
+            livewatch.announce(self.params['live'], self.params['live'], li.getPath(), retry=retry,
+                               startup_retry=bool(retry and auto_hevc), origin=self.address)
         xbmcplugin.setResolvedUrl(self.handle, True, li)
         if self.params.get('t') and 'video' in self.params:
             players.start_at(self.params['video'], float(self.params['t']))

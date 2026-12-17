@@ -223,3 +223,104 @@ def test_owned_automatic_hevc_startup_failure_retries_once(monkeypatch, startup_
     player.onPlayBackStarted()
     player.onPlayBackError()
     assert len(xbmc.Player.PLAYED) == 1
+
+
+@pytest.mark.parametrize('sequence', [
+    'omega-empty-path', 'piers-manifest', 'piers-other-error', 'piers-unknown-path',
+    'foreign-path', 'foreign-start', 'replaced-before-stop', 'new-resolution-before-stop', 'cancel',
+])
+def test_native_automatic_hevc_startup_failure(monkeypatch, sequence):
+    origin = 'plugin://plugin.video.twitch/play/?live=qahevc&quality=best'
+    foreign = 'https://other.example/video'
+    monkeypatch.setattr(xbmcgui, '_PROPERTIES', {})
+    monkeypatch.setattr(xbmc.Player, 'PLAYED', [])
+    monkeypatch.setattr(xbmc, 'BUILTINS', [])
+    observe_kodi(monkeypatch, 'hevc')
+    monkeypatch.setitem(xbmcaddon.SETTINGS, 'player', 0)
+    monkeypatch.setattr(gql, 'query', lambda text: {
+        'streamPlaybackAccessToken': {'value': 'fixture', 'signature': 'signed-fixture'},
+    })
+    codecs = []
+
+    def playlist(url, **kwargs):
+        codec, = parse_qs(urlsplit(url).query)['supported_codecs']
+        codecs.append(codec)
+        return 200, (FIXTURES / (MASTER if codec == 'h265,h264' else H264)).read_bytes()
+
+    monkeypatch.setattr(http, 'request', playlist)
+    now = 100.0
+    monkeypatch.setattr(livewatch, 'time', SimpleNamespace(monotonic=lambda: now))
+    url = urlsplit(origin)
+    router.run([url._replace(query='').geturl(), '1', '?' + url.query])
+    ok, original = xbmcplugin.RESOLVED[-1]
+    assert ok and codecs == ['h265,h264']
+
+    player = livewatch.LivePlayer()
+    monkeypatch.setattr(xbmc.Player, 'PLAYING', original.path)
+    player.onPlayBackStarted()
+    if sequence == 'foreign-start':
+        monkeypatch.setattr(xbmc.Player, 'PLAYING', foreign)
+        player.onPlayBackStarted()
+    monkeypatch.setattr(xbmc.Player, 'PLAYING', '')
+    now += 33.108 if sequence.startswith('piers-') else 33.084
+    if sequence == 'cancel':
+        player.check_startup_failure()
+        player.onPlayBackStopped()
+        assert xbmc.Player.PLAYED == xbmc.BUILTINS == []
+        return
+
+    monkeypatch.setitem(xbmc.CONDITIONS, 'Window.IsActive(12002)', True)
+    monkeypatch.setitem(xbmc.LOCALIZED, 16026, 'Playback failed')
+    monkeypatch.setitem(xbmc.LOCALIZED, 16027, 'One or more items failed to play.')
+    if sequence.startswith('piers-'):
+        monkeypatch.setitem(xbmcaddon.STRINGS, 30300, 'InputStream Adaptive error')
+        monkeypatch.setitem(xbmcaddon.STRINGS, 30301, 'Unable to play the stream.{[CR]Error: {error-details}}')
+        manifest_error = 'Cannot download the stream manifest file.'
+        monkeypatch.setitem(xbmcaddon.STRINGS, 30307, manifest_error)
+        detail = 'Cannot load Widevine CDM library.' if sequence == 'piers-other-error' else manifest_error
+        monkeypatch.setitem(xbmc.INFO_LABELS, 'Control.GetLabel(1)', 'InputStream Adaptive error')
+        monkeypatch.setitem(xbmc.INFO_LABELS, 'Control.GetLabel(9)', f'Unable to play the stream.\nError: {detail}')
+        monkeypatch.setitem(xbmc.INFO_LABELS, 'Player.FilenameAndPath',
+                            '' if sequence == 'piers-unknown-path' else origin)
+        player.check_startup_failure()
+        if sequence != 'piers-manifest':
+            assert xbmc.Player.PLAYED == xbmc.BUILTINS == []
+            return
+        player.check_startup_failure()
+        assert xbmc.BUILTINS == ['Dialog.Close(12002)']
+        assert xbmc.Player.PLAYED == []  # Adaptive blocks input-open until this modal closes.
+        xbmc.BUILTINS.clear()
+
+    # Once unblocked, Kodi's input-open error posts its core dialog followed by Stop.
+    monkeypatch.setitem(xbmc.INFO_LABELS, 'Player.FilenameAndPath', foreign if sequence == 'foreign-path' else '')
+    monkeypatch.setitem(xbmc.INFO_LABELS, 'Control.GetLabel(1)', 'Playback failed')
+    monkeypatch.setitem(xbmc.INFO_LABELS, 'Control.GetLabel(9)', 'One or more items failed to play.')
+    player.check_startup_failure()
+    if sequence == 'replaced-before-stop':
+        monkeypatch.setattr(xbmc.Player, 'PLAYING', foreign)
+        player.onPlayBackStarted()
+        monkeypatch.setattr(xbmc.Player, 'PLAYING', '')
+    if sequence == 'new-resolution-before-stop':
+        router.run([url._replace(query='').geturl(), '1', '?live=replacement&quality=best'])
+    player.onPlayBackStopped()
+    if sequence in ('foreign-path', 'foreign-start', 'replaced-before-stop', 'new-resolution-before-stop'):
+        if sequence in ('foreign-path', 'foreign-start'):
+            assert xbmc.BUILTINS == []
+        assert xbmc.Player.PLAYED == []
+        return
+
+    assert xbmc.BUILTINS == ['Dialog.Close(12002)']
+    retry, = xbmc.Player.PLAYED
+    path = urlsplit(retry)
+    assert parse_qs(path.query) == {'live': ['qahevc'], 'quality': ['best'], 'retry_h264': ['1']}
+    router.run([path._replace(query='').geturl(), '1', '?' + path.query])
+    ok, replacement = xbmcplugin.RESOLVED[-1]
+    assert ok and replacement.path.endswith('/h264/source/index.m3u8')
+    assert codecs == ['h265,h264', 'h264']
+    monkeypatch.setattr(xbmc.Player, 'PLAYING', replacement.path)
+    player.onPlayBackStarted()
+    player.check_startup_failure()
+    player.onPlayBackError()
+    player.onPlayBackStopped()
+    assert len(xbmc.Player.PLAYED) == 1
+    assert xbmc.BUILTINS == ['Dialog.Close(12002)']

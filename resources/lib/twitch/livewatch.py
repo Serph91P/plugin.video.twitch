@@ -12,6 +12,7 @@ import json
 import time
 
 import xbmc
+import xbmcaddon
 import xbmcgui
 
 from . import auth, gql, http, kodi, lists, players
@@ -57,6 +58,19 @@ def is_live(login):
     return bool((data.get('user') or {}).get('stream'))
 
 
+def _adaptive_manifest_error(heading, message):
+    try:
+        localized = xbmcaddon.Addon(players.ADAPTIVE).getLocalizedString
+    except RuntimeError:
+        return False
+    if heading != localized(30300):
+        return False
+    detail = localized(30307)
+    # Adaptive expands a localized template with an optional error-details section.
+    text = localized(30301).replace('{error-details}', detail).replace('{', '').replace('}', '')
+    return bool(detail and text) and text.replace('[CR]', '\n') == message.replace('[CR]', '\n')
+
+
 class Watch:
     """What is known about the live stream being watched, check after check."""
 
@@ -87,30 +101,30 @@ class LivePlayer(xbmc.Player):
         super().__init__()
         self.watch = None
         self.starting = None
-        self.startup_failed = False
+        self.startup_error = None
 
     def onPlayBackStarted(self):  # noqa: N802
         self.watch = self.starting = None
-        self.startup_failed = False
+        self.startup_error = None
         channel = _announced(take=False)
-        if channel and self._owns_start(channel) and time.monotonic() - channel['announced_at'] < ANNOUNCEMENT_WINDOW:
+        if (channel and (path := self._opening_path()) and path in (channel['path'], channel['origin'])
+                and time.monotonic() - channel['announced_at'] < ANNOUNCEMENT_WINDOW):
             self.starting = channel
             xbmcgui.Window(10000).clearProperty(PROPERTY)
 
-    def _owns_start(self, channel):
+    def _opening_path(self):
         try:
             playing = self.getPlayingFile()
         except RuntimeError:
             playing = ''
         # The GUI current item can still have the original plugin path when input open already failed.
-        path = playing or xbmc.getInfoLabel('Player.FilenameAndPath')
-        return bool(path) and path in (channel['path'], channel['origin'])
+        return playing or xbmc.getInfoLabel('Player.FilenameAndPath')
 
     def onAVStarted(self):  # noqa: N802 (Kodi API)
         players.note_decoder(self)
         channel = self.starting or _announced()
         self.starting = None
-        self.startup_failed = False
+        self.startup_error = None
         watch = Watch(channel['login'], channel['name'], channel.get('path', ''), channel.get('retry', '')) \
             if channel else None
         self.watch = watch if watch and self._playing(watch) else None
@@ -119,36 +133,51 @@ class LivePlayer(xbmc.Player):
 
     def onPlayBackStopped(self):  # noqa: N802
         pending, self.starting = self.starting, None
-        failed, self.startup_failed = self.startup_failed, False
+        error, self.startup_error = self.startup_error, None
         self.watch = None
-        if pending and failed and not self.isPlaying():
-            self.play(pending['retry'])
+        if pending and error and not self.isPlaying():
+            self._retry_startup(pending)
 
     def onPlayBackEnded(self):  # noqa: N802
         self.starting = self.watch = None
-        self.startup_failed = False
+        self.startup_error = None
 
     def onPlayBackError(self):  # noqa: N802 (Kodi API)
         watch, self.watch = self.watch, None
         pending, self.starting = self.starting, None
-        self.startup_failed = False
+        self.startup_error = None
         if pending and pending['startup_retry']:
-            self.play(pending['retry'])
+            self._retry_startup(pending)
         elif watch and watch.retry:
             self.play(watch.retry)
 
+    def _retry_startup(self, pending):
+        if self._opening_path() in ('', pending['path'], pending['origin']) and not _announced(take=False):
+            self.play(pending['retry'])
+
     def check_startup_failure(self):
-        # Omega/Piers show the core error dialog before sending the same stop event as a user cancel.
-        # A bound attempt lasts until Kodi reports a player event, not until the announcement expires.
         pending = self.starting
-        if not pending or not pending['startup_retry'] or self.startup_failed:
+        if (not pending or not pending['startup_retry'] or self.startup_error == 'core'
+                or not xbmc.getCondVisibility(ERROR_DIALOG)):
             return
 
-        heading = xbmc.getLocalizedString(16026)
-        if (heading and xbmc.getCondVisibility(ERROR_DIALOG) and self._owns_start(pending)
-                and xbmc.getInfoLabel('Control.GetLabel(1)') == heading
-                and xbmc.getInfoLabel('Control.GetLabel(9)') == xbmc.getLocalizedString(16027)):
-            self.startup_failed = True
+        path = self._opening_path()
+        if path not in ('', pending['path'], pending['origin']):
+            return
+        heading = xbmc.getInfoLabel('Control.GetLabel(1)')
+        message = xbmc.getInfoLabel('Control.GetLabel(9)')
+        if not heading or not message:
+            return
+        if heading == xbmc.getLocalizedString(16026) and message == xbmc.getLocalizedString(16027):
+            # The core can clear the path before showing this error; the start was already bound.
+            error = 'core'
+        elif path and not self.startup_error and _adaptive_manifest_error(heading, message):
+            # Piers' Adaptive modal blocks input-open. Closing it lets Kodi report the failure/stop.
+            error = 'adaptive'
+        else:
+            return
+        if self.starting is pending and not _announced(take=False):
+            self.startup_error = error
             xbmc.executebuiltin('Dialog.Close(12002)')
 
     def _playing(self, watch):

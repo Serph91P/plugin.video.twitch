@@ -132,6 +132,9 @@ class LivePlayer(xbmc.Player):
             kodi.log('watching %s for the end of its stream' % self.watch.login)
 
     def onPlayBackStopped(self):  # noqa: N802
+        # Kodi can deliver Stop while its core error dialog is visible, before the next service poll.
+        if self.starting and not self.isPlaying():
+            self.check_startup_failure(stopped=True)
         pending, self.starting = self.starting, None
         error, self.startup_error = self.startup_error, None
         self.watch = None
@@ -155,7 +158,7 @@ class LivePlayer(xbmc.Player):
         if self._opening_path() in ('', pending['path'], pending['origin']) and not _announced(take=False):
             self.play(pending['retry'])
 
-    def check_startup_failure(self):
+    def check_startup_failure(self, *, stopped=False):
         pending = self.starting
         if (not pending or not pending['startup_retry'] or self.startup_error == 'core'
                 or not xbmc.getCondVisibility(ERROR_DIALOG)):
@@ -171,7 +174,7 @@ class LivePlayer(xbmc.Player):
         if heading == xbmc.getLocalizedString(16026) and message == xbmc.getLocalizedString(16027):
             # The core can clear the path before showing this error; the start was already bound.
             error = 'core'
-        elif path and not self.startup_error and _adaptive_manifest_error(heading, message):
+        elif not stopped and path and not self.startup_error and _adaptive_manifest_error(heading, message):
             # Piers' Adaptive modal blocks input-open. Closing it lets Kodi report the failure/stop.
             error = 'adaptive'
         else:

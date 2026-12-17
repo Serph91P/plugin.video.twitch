@@ -226,7 +226,8 @@ def test_owned_automatic_hevc_startup_failure_retries_once(monkeypatch, startup_
 
 
 @pytest.mark.parametrize('sequence', [
-    'omega-empty-path', 'piers-manifest', 'piers-other-error', 'piers-unknown-path',
+    'omega-empty-path', 'omega-stop-before-poll', 'unrelated-dialog-at-stop', 'adaptive-dialog-at-stop',
+    'piers-manifest', 'piers-stop-before-core-poll', 'piers-other-error', 'piers-unknown-path',
     'foreign-path', 'foreign-start', 'replaced-before-stop', 'new-resolution-before-stop', 'cancel',
 ])
 def test_native_automatic_hevc_startup_failure(monkeypatch, sequence):
@@ -256,7 +257,7 @@ def test_native_automatic_hevc_startup_failure(monkeypatch, sequence):
     assert ok and codecs == ['h265,h264']
 
     player = livewatch.LivePlayer()
-    monkeypatch.setattr(xbmc.Player, 'PLAYING', original.path)
+    monkeypatch.setattr(xbmc.Player, 'PLAYING', origin if sequence == 'omega-stop-before-poll' else original.path)
     player.onPlayBackStarted()
     if sequence == 'foreign-start':
         monkeypatch.setattr(xbmc.Player, 'PLAYING', foreign)
@@ -272,7 +273,7 @@ def test_native_automatic_hevc_startup_failure(monkeypatch, sequence):
     monkeypatch.setitem(xbmc.CONDITIONS, 'Window.IsActive(12002)', True)
     monkeypatch.setitem(xbmc.LOCALIZED, 16026, 'Playback failed')
     monkeypatch.setitem(xbmc.LOCALIZED, 16027, 'One or more items failed to play.')
-    if sequence.startswith('piers-'):
+    if sequence.startswith('piers-') or sequence == 'adaptive-dialog-at-stop':
         monkeypatch.setitem(xbmcaddon.STRINGS, 30300, 'InputStream Adaptive error')
         monkeypatch.setitem(xbmcaddon.STRINGS, 30301, 'Unable to play the stream.{[CR]Error: {error-details}}')
         manifest_error = 'Cannot download the stream manifest file.'
@@ -282,8 +283,13 @@ def test_native_automatic_hevc_startup_failure(monkeypatch, sequence):
         monkeypatch.setitem(xbmc.INFO_LABELS, 'Control.GetLabel(9)', f'Unable to play the stream.\nError: {detail}')
         monkeypatch.setitem(xbmc.INFO_LABELS, 'Player.FilenameAndPath',
                             '' if sequence == 'piers-unknown-path' else origin)
+        if sequence == 'adaptive-dialog-at-stop':
+            player.onPlayBackStopped()
+            player.check_startup_failure()
+            assert xbmc.Player.PLAYED == xbmc.BUILTINS == []
+            return
         player.check_startup_failure()
-        if sequence != 'piers-manifest':
+        if sequence in ('piers-other-error', 'piers-unknown-path'):
             assert xbmc.Player.PLAYED == xbmc.BUILTINS == []
             return
         player.check_startup_failure()
@@ -294,8 +300,10 @@ def test_native_automatic_hevc_startup_failure(monkeypatch, sequence):
     # Once unblocked, Kodi's input-open error posts its core dialog followed by Stop.
     monkeypatch.setitem(xbmc.INFO_LABELS, 'Player.FilenameAndPath', foreign if sequence == 'foreign-path' else '')
     monkeypatch.setitem(xbmc.INFO_LABELS, 'Control.GetLabel(1)', 'Playback failed')
-    monkeypatch.setitem(xbmc.INFO_LABELS, 'Control.GetLabel(9)', 'One or more items failed to play.')
-    player.check_startup_failure()
+    message = 'Unrelated error.' if sequence == 'unrelated-dialog-at-stop' else 'One or more items failed to play.'
+    monkeypatch.setitem(xbmc.INFO_LABELS, 'Control.GetLabel(9)', message)
+    if sequence not in ('omega-stop-before-poll', 'piers-stop-before-core-poll', 'unrelated-dialog-at-stop'):
+        player.check_startup_failure()
     if sequence == 'replaced-before-stop':
         monkeypatch.setattr(xbmc.Player, 'PLAYING', foreign)
         player.onPlayBackStarted()
@@ -303,8 +311,10 @@ def test_native_automatic_hevc_startup_failure(monkeypatch, sequence):
     if sequence == 'new-resolution-before-stop':
         router.run([url._replace(query='').geturl(), '1', '?live=replacement&quality=best'])
     player.onPlayBackStopped()
-    if sequence in ('foreign-path', 'foreign-start', 'replaced-before-stop', 'new-resolution-before-stop'):
-        if sequence in ('foreign-path', 'foreign-start'):
+    player.check_startup_failure()
+    if sequence in ('foreign-path', 'foreign-start', 'replaced-before-stop', 'new-resolution-before-stop',
+                    'unrelated-dialog-at-stop'):
+        if sequence in ('foreign-path', 'foreign-start', 'unrelated-dialog-at-stop'):
             assert xbmc.BUILTINS == []
         assert xbmc.Player.PLAYED == []
         return

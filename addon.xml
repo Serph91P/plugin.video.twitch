@@ -1,59 +1,39 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.video.twitch" version="3.1.11" name="Twitch" provider-name="Seraph91P">
+<addon id="plugin.video.twitch" name="Twitch" version="4.0.0" provider-name="Seraph91P">
     <requires>
+        <import addon="xbmc.addon" version="21.0.0"/>
         <import addon="xbmc.python" version="3.0.1"/>
-        <import addon="script.module.requests" version="2.9.1"/>
-        <import addon="script.module.python.twitch" version="3.0.5"/>
+        <import addon="inputstream.adaptive" version="21.0.0"/>
+        <import addon="inputstream.ffmpegdirect" version="21.0.0" optional="true"/>
+        <import addon="script.module.pyqrcode" version="1.2.1"/>
     </requires>
-    <extension point="xbmc.python.pluginsource" library="resources/lib/addon_runner.py">
+    <extension point="xbmc.python.pluginsource" library="default.py">
         <provides>video</provides>
     </extension>
-    <extension point="xbmc.service" library="resources/lib/service_runner.py"/>
+    <extension point="xbmc.python.script" library="tv.py">
+        <provides>executable</provides>
+    </extension>
+    <extension point="xbmc.service" library="service.py"/>
     <extension point="xbmc.addon.metadata">
+        <summary lang="en_GB">Watch Twitch with a TV layout</summary>
+        <description lang="en_GB">Watch live channels, past broadcasts and clips from Twitch, in Kodi's own folders or in a full-screen TV interface. Sign in with a code at twitch.tv/activate to see the channels you follow; Turbo and subscriber benefits come with the sign-in.</description>
+        <platform>all</platform>
+        <license>GPL-3.0-only</license>
+        <website>https://github.com/Serph91P/plugin.video.twitch</website>
+        <source>https://github.com/Serph91P/plugin.video.twitch</source>
+        <news>
+[upd] Integrate Twitch v4.0.0~beta1 by anxdpanic; Kodi 21 Omega or newer is required
+[add] TV interface and Twitch activation code or QR sign-in with multiple accounts
+[upd] Sign in again after upgrading; old sign-in data is not imported
+[upd] Copy the previous search history without deleting its databases
+[fix] Exclude audio-only Twitch renditions from video playback
+[add] Negotiate HEVC automatically after Kodi demonstrates hardware decoding, with H.264 fallback
+[rem] Local playback history is no longer used; existing files are left untouched
+        </news>
         <assets>
             <icon>resources/media/icon.png</icon>
             <fanart>resources/media/fanart.jpg</fanart>
         </assets>
-        <news>
-[fix] Exclude audio-only Twitch renditions from video playback
-[fix] Harden playback, search, cache, history, settings, OAuth, and notification behavior
-[upd] Add deterministic runtime-only packaging and immutable release validation
-[upd] Validate repository source publication notifications
-        </news>
-        <platform>all</platform>
-        <source>https://github.com/Serph91P/plugin.video.twitch</source>
-        <license>GPL-3.0-only</license>
         <reuselanguageinvoker>true</reuselanguageinvoker>
-        <summary lang="ca_ES">Connector de vídeo de Twitch</summary>
-        <summary lang="da_DK">Twitch video-plugin</summary>
-        <summary lang="de_DE">Twitch Video-Plugin</summary>
-        <summary lang="en_GB">Twitch video plugin</summary>
-        <summary lang="es_ES">Complemento de vídeo para Twitch</summary>
-        <summary lang="es_MX">Plugin de video de Twitch</summary>
-        <summary lang="fi_FI">Twitch-videolisäosa</summary>
-        <summary lang="fr_FR">Twitch video plugin</summary>
-        <summary lang="it_IT">Plugin video Twitch</summary>
-        <summary lang="ko_KR">트위치 비디오 플러그인</summary>
-        <summary lang="nb_NO">Tillegg for Twitch</summary>
-        <summary lang="nl_NL">Twitch video plugin</summary>
-        <summary lang="pl_PL">Wtyczka Twitch</summary>
-        <summary lang="ru_RU">Видео плагин Twitch</summary>
-        <summary lang="zh_CN">Twitch 视频插件</summary>
-        <summary lang="zh_TW">Twitch 影片插件</summary>
-        <description lang="ca_ES">Mira les teves transmissions de videojocs favorites!</description>
-        <description lang="da_DK">Se dine favorit gaming-streams!</description>
-        <description lang="de_DE">Die besten Gaming-Streams ansehen!</description>
-        <description lang="en_GB">Watch your favorite gaming streams!</description>
-        <description lang="es_ES">¡Mira los streams de tus juegos favoritos!</description>
-        <description lang="es_MX">¡Mira tus transmisiones de videojuegos favoritas!</description>
-        <description lang="fi_FI">Katsele suosikkisuoratoistojasi videopeleistä!</description>
-        <description lang="fr_FR">Regardez les streams de vos jeux favoris !</description>
-        <description lang="ko_KR">좋아하는 게임 스트림을 시청하세요!</description>
-        <description lang="nb_NO">Se dine favorittstrømmere!</description>
-        <description lang="nl_NL">Bekijk je favoriete gaming-streams!</description>
-        <description lang="pl_PL">Oglądaj ulubione programy TwitchTV!</description>
-        <description lang="ru_RU">Смотрите любимые игровые трансляции!</description>
-        <description lang="zh_CN">观看您喜爱的游戏流！</description>
-        <description lang="zh_TW">觀看你最愛的遊戲直播!</description>
     </extension>
 </addon>

@@ -58,9 +58,14 @@ class CoverageGateStructureTests(unittest.TestCase):
     def test_kodi_module_is_in_critical_list(self):
         """kodi.py must be explicitly included even if unimported by tests."""
         modules = get_critical_modules()
-        kodi_entry = 'resources/lib/twitch_addon/addon/common/kodi.py'
+        kodi_entry = 'resources/lib/twitch/kodi.py'
         self.assertIn(kodi_entry, modules,
                       f'{kodi_entry} must be in CRITICAL_MODULES')
+
+    def test_gate_includes_v4_account_playback_search_and_service_paths(self):
+        covered = set(get_critical_modules())
+        for module in ('auth', 'compat', 'http', 'livenotify', 'pages', 'playback', 'quality', 'router', 'signin'):
+            self.assertIn(f'resources/lib/twitch/{module}.py', covered)
 
 
 class ModulePresenceTests(unittest.TestCase):
@@ -182,6 +187,8 @@ class CoverageMeasurementTests(unittest.TestCase):
         self.assertTrue(result['passed'])
         self.assertEqual(result['modules_missing'], [])
         coverage_command = run.call_args_list[0].args[0]
+        self.assertIn('pytest', coverage_command)
+        self.assertIn('tests/v4', coverage_command)
         self.assertTrue(any(arg.startswith('--source=')
                             for arg in coverage_command))
         for module in CRITICAL_MODULES:

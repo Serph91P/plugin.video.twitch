@@ -12,6 +12,7 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from xml.etree import ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -48,6 +49,19 @@ FORBIDDEN_MEMBERS = [
 
 
 class RuntimeAllowlistTests(unittest.TestCase):
+    def test_v4_entry_points_are_runtime(self):
+        for member in ('default.py', 'service.py', 'tv.py'):
+            with self.subTest(member=member):
+                self.assertTrue(_is_runtime_member(member))
+
+    def test_kodi_resolver_sees_an_omega_minimum(self):
+        manifest = ET.parse(ROOT / 'addon.xml')
+        requirement = manifest.find("./requires/import[@addon='xbmc.addon']")
+        if requirement is None:
+            self.fail('missing Kodi add-on API minimum')
+        self.assertEqual(requirement.get('minversion', requirement.get('version')), '21.0.0')
+        self.assertNotEqual(requirement.get('optional'), 'true')
+
     def test_forbidden_members_are_rejected(self):
         for member in FORBIDDEN_MEMBERS:
             with self.subTest(member=member):
@@ -103,14 +117,14 @@ class ParseAddonIdentityTests(unittest.TestCase):
 
 class BuildPackageTests(unittest.TestCase):
     def _expected_output(self, tmpdir):
-        return Path(tmpdir) / 'plugin.video.twitch-3.1.11.zip'
+        return Path(tmpdir) / 'plugin.video.twitch-4.0.0.zip'
 
     def test_build_and_validate_package(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             output = self._expected_output(tmpdir)
             info = build_package(ROOT, output)
             self.assertEqual(info['addon_id'], 'plugin.video.twitch')
-            self.assertEqual(info['addon_version'], '3.1.11')
+            self.assertEqual(info['addon_version'], '4.0.0')
             self.assertTrue(info['member_count'] > 50)
             self.assertTrue(output.exists())
 
@@ -121,7 +135,7 @@ class BuildPackageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmpdir:
             output = self._expected_output(tmpdir)
             info = build_package(ROOT, output)
-            self.assertEqual(info['filename'], 'plugin.video.twitch-3.1.11.zip')
+            self.assertEqual(info['filename'], 'plugin.video.twitch-4.0.0.zip')
 
     def test_package_is_deterministic(self):
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -185,10 +199,10 @@ class BuildPackageTests(unittest.TestCase):
                     text = f.read().decode('utf-8')
                 aid, ver, _ = _parse_addon_identity(text)
                 self.assertEqual(aid, 'plugin.video.twitch')
-                self.assertEqual(ver, '3.1.11')
+                self.assertEqual(ver, '4.0.0')
 
     def test_validate_package_rejects_wrong_filename(self):
-        """validate_package rejects dist/addon.zip because the identity filename is plugin.video.twitch-3.1.11.zip."""
+        """validate_package rejects a name that does not match the add-on identity."""
         with tempfile.TemporaryDirectory() as tmpdir:
             output = Path(tmpdir) / 'addon.zip'
             build_package(ROOT, output)
@@ -320,7 +334,7 @@ class ManifestReferenceTests(unittest.TestCase):
             import zipfile as _zf
             with _zf.ZipFile(output, 'r') as zf:
                 names = [n for n in zf.namelist()
-                         if not n.endswith('addon_runner.py')]
+                         if n != 'plugin.video.twitch/default.py']
                 with _zf.ZipFile(Path(tmpdir) / 'modified.zip', 'w',
                                   _zf.ZIP_DEFLATED) as out_zf:
                     for name in names:
@@ -328,7 +342,7 @@ class ManifestReferenceTests(unittest.TestCase):
             errors = validate_manifest_references(
                 Path(tmpdir) / 'modified.zip', ROOT)
             self.assertTrue(len(errors) > 0, 'expected error for missing local library')
-            self.assertTrue(any('addon_runner.py' in e for e in errors))
+            self.assertTrue(any('default.py' in e for e in errors))
 
     def test_missing_icon_detected(self):
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -367,7 +381,7 @@ class ManifestReferenceTests(unittest.TestCase):
     def test_embedded_manifest_missing_reference_rejected(self):
         """Embedded addon.xml referencing a missing local module must be rejected."""
         with tempfile.TemporaryDirectory() as tmpdir:
-            output = Path(tmpdir) / 'plugin.video.twitch-3.1.11.zip'
+            output = Path(tmpdir) / 'plugin.video.twitch-4.0.0.zip'
             build_package(ROOT, output)
             import zipfile as _zf
             # Read all data from original zip first
@@ -388,8 +402,8 @@ class ManifestReferenceTests(unittest.TestCase):
                     if name.endswith('addon.xml'):
                         # Add a reference to a missing module
                         modified_xml = original_addon_xml.replace(
-                            '<extension point="xbmc.service" library="resources/lib/service_runner.py"/>',
-                            '<extension point="xbmc.service" library="resources/lib/service_runner.py"/>\n'
+                            '<extension point="xbmc.service" library="service.py"/>',
+                            '<extension point="xbmc.service" library="service.py"/>\n'
                             '    <extension point="xbmc.python.pluginsource" library="resources/lib/missing_module.py">\n'
                             '        <provides>video</provides>\n'
                             '    </extension>'

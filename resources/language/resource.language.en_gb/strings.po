@@ -1,29 +1,17 @@
-
+# Kodi Media Center language file
+# Addon Name: Twitch
+# Addon id: plugin.video.twitch
 msgid ""
 msgstr ""
-
-"Project-Id-Version: \n"
-"Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2016-09-18 00:54+0000\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE\n"
+"Project-Id-Version: plugin.video.twitch\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Language: en_GB\n"
-"Plural-Forms: nplurals=2; plural=(n != 1)\n"
-
-msgctxt "Addon Summary"
-msgid "Twitch video plugin"
-msgstr ""
-
-msgctxt "Addon Description"
-msgid "Watch your favorite gaming streams!"
-msgstr ""
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 msgctxt "#30001"
-msgid "Games"
+msgid "Home"
 msgstr ""
 
 msgctxt "#30002"
@@ -31,1198 +19,603 @@ msgid "Following"
 msgstr ""
 
 msgctxt "#30003"
-msgid "Search"
+msgid "Categories"
 msgstr ""
 
 msgctxt "#30004"
-msgid "Settings"
+msgid "Search"
 msgstr ""
 
 msgctxt "#30005"
-msgid "Popular Streams"
+msgid "TV interface"
 msgstr ""
 
 msgctxt "#30006"
-msgid "Teams"
+msgid "Sign in"
 msgstr ""
 
 msgctxt "#30007"
-msgid "Search for channels"
+msgid "Accounts"
 msgstr ""
 
 msgctxt "#30008"
-msgid "Channels"
+msgid "Sign out"
 msgstr ""
 
 msgctxt "#30009"
-msgid "Live Channels"
+msgid "Switch account"
 msgstr ""
 
 msgctxt "#30010"
-msgid "TwitchTV"
+msgid "Live channels you follow"
 msgstr ""
 
 msgctxt "#30011"
-msgid "next page..."
+msgid "Top live channels"
 msgstr ""
 
 msgctxt "#30012"
-msgid "-- Currently Live Streams --"
+msgid "Top categories"
 msgstr ""
 
 msgctxt "#30013"
-msgid "-- Followed Channels --"
+msgid "Live"
 msgstr ""
 
-# empty strings from id 30014 to 30019
+msgctxt "#30015"
+msgid "Channels"
+msgstr ""
+
+msgctxt "#30016"
+msgid "Categories you follow"
+msgstr ""
+
+msgctxt "#30017"
+msgid "Sign in to see the channels you follow."
+msgstr ""
+
+msgctxt "#30018"
+msgid "Live channels"
+msgstr ""
+
+msgctxt "#30019"
+msgid "Top clips this week"
+msgstr ""
 
 msgctxt "#30020"
-msgid "Http error"
+msgid "Popular videos"
 msgstr ""
 
 msgctxt "#30021"
-msgid "No Live Data Found"
+msgid "Live now"
 msgstr ""
 
 msgctxt "#30022"
-msgid "No archives found for"
+msgid "Past broadcasts"
 msgstr ""
 
 msgctxt "#30023"
-msgid "User Token Error"
+msgid "Highlights"
 msgstr ""
 
 msgctxt "#30024"
-msgid "Changed video settings"
-msgstr ""
-
-msgctxt "#30025"
-msgid "Selected video settings are not available"
-msgstr ""
-
-msgctxt "#30026"
-msgid "TwitchApi error"
-msgstr ""
-
-msgctxt "#30027"
-msgid "JSON error"
-msgstr ""
-
-msgctxt "#30028"
-msgid "Failed to parse the result set"
-msgstr ""
-
-msgctxt "#30029"
-msgid "Please check your internet connection"
-msgstr ""
-
-# empty strings from id 30030 to 30039
-
-msgctxt "#30040"
-msgid "Video Quality"
-msgstr ""
-
-# empty strings from id 30041 to 30044
-
-msgctxt "#30045"
-msgid "Display titles"
-msgstr ""
-
-msgctxt "#30046"
-msgid "Streamer - Stream Title"
-msgstr ""
-
-msgctxt "#30047"
-msgid "Viewers - Streamer - Stream Title"
-msgstr ""
-
-msgctxt "#30048"
-msgid "Stream Title"
-msgstr ""
-
-msgctxt "#30049"
-msgid "Streamer"
-msgstr ""
-
-msgctxt "#30050"
-msgid "Username"
-msgstr ""
-
-msgctxt "#30051"
-msgid "Streamer - Game Title - Stream Title"
-msgstr ""
-
-msgctxt "#30052"
-msgid "Enable"
-msgstr ""
-
-msgctxt "#30053"
-msgid "Password (OAuth Token)"
-msgstr ""
-
-msgctxt "#30054"
-msgid "Language | Streamer - Stream Title"
-msgstr ""
-
-# empty strings from id 30055 to 30059
-
-msgctxt "#30060"
-msgid "Unnamed Streamer"
-msgstr ""
-
-msgctxt "#30061"
-msgid "Untitled Stream"
-msgstr ""
-
-msgctxt "#30062"
-msgid "Unknown Number of Viewers"
-msgstr ""
-
-msgctxt "#30063"
-msgid "Unknown Language"
-msgstr ""
-
-msgctxt "#30064"
-msgid "Unknown Game"
-msgstr ""
-
-msgctxt "#30065"
-msgid "Truncate displayed titles"
-msgstr ""
-
-msgctxt "#30066"
-msgid "Followed Games"
-msgstr ""
-
-msgctxt "#30067"
-msgid "Game Title Viewers | Streamer - Stream Title"
-msgstr ""
-
-msgctxt "#30068"
-msgid "Content Type"
-msgstr ""
-
-msgctxt "#30069"
-msgid "Files"
-msgstr ""
-
-msgctxt "#30070"
-msgid "TV Shows"
-msgstr ""
-
-msgctxt "#30071"
-msgid "Movies"
-msgstr ""
-
-msgctxt "#30072"
-msgid "Episodes"
-msgstr ""
-
-msgctxt "#30073"
-msgid "Music Videos"
-msgstr ""
-
-msgctxt "#30074"
-msgid "Automatically refresh live preview cache"
-msgstr ""
-
-msgctxt "#30075"
-msgid "Install IrcChat (script.ircchat)"
-msgstr ""
-
-msgctxt "#30076"
-msgid "General"
-msgstr ""
-
-msgctxt "#30077"
-msgid "Play (Choose Quality)"
-msgstr ""
-
-msgctxt "#30078"
-msgid "Past Broadcasts"
-msgstr ""
-
-msgctxt "#30079"
-msgid "Video Highlights"
-msgstr ""
-
-msgctxt "#30080"
-msgid "Could not find any playable urls"
-msgstr ""
-
-msgctxt "#30081"
-msgid "IRC Chat"
-msgstr ""
-
-msgctxt "#30082"
-msgid "Live Previews"
-msgstr ""
-
-msgctxt "#30083"
-msgid "Live Preview Settings"
-msgstr ""
-
-msgctxt "#30084"
-msgid "Clear live preview cache"
-msgstr ""
-
-msgctxt "#30085"
-msgid "***** WARNING *****"
-msgstr ""
-
-msgctxt "#30086"
-msgid "These settings may allow this add-on to delete database entries and images[CR]for cached live previews."
-msgstr ""
-
-msgctxt "#30087"
-msgid "Notifications"
-msgstr ""
-
-msgctxt "#30088"
-msgid "Game"
-msgstr ""
-
-msgctxt "#30089"
-msgid "Viewers"
-msgstr ""
-
-msgctxt "#30090"
-msgid "Language"
-msgstr ""
-
-msgctxt "#30091"
-msgid "Mature"
-msgstr ""
-
-msgctxt "#30092"
-msgid "Partner"
-msgstr ""
-
-msgctxt "#30093"
-msgid "Delay"
-msgstr ""
-
-msgctxt "#30094"
-msgid "Automatic refresh interval (minutes)"
-msgstr ""
-
-msgctxt "#30095"
-msgid "Username is required"
-msgstr ""
-
-msgctxt "#30096"
-msgid "API"
-msgstr ""
-
-msgctxt "#30097"
-msgid "OAuth Client ID"
-msgstr ""
-
-msgctxt "#30098"
-msgid "Select Video by ID or URL"
-msgstr ""
-
-msgctxt "#30099"
-msgid "OAuth Token"
-msgstr ""
-
-msgctxt "#30100"
-msgid "Visit www.twitch.tv/settings/connections and [CR]'Register your application' for an OAuth Client-ID"
-msgstr ""
-
-msgctxt "#30101"
-msgid "Visit www.twitchapps.com/tmi to generate an OAuth token"
-msgstr ""
-
-msgctxt "#30102"
-msgid "Source"
-msgstr ""
-
-msgctxt "#30103"
-msgid "1080p60"
-msgstr ""
-
-msgctxt "#30104"
-msgid "1080p30"
-msgstr ""
-
-msgctxt "#30105"
-msgid "720p60"
-msgstr ""
-
-msgctxt "#30106"
-msgid "720p30"
-msgstr ""
-
-msgctxt "#30107"
-msgid "540p30"
-msgstr ""
-
-msgctxt "#30108"
-msgid "480p30"
-msgstr ""
-
-msgctxt "#30109"
-msgid "360p30"
-msgstr ""
-
-msgctxt "#30110"
-msgid "240p30"
-msgstr ""
-
-msgctxt "#30111"
-msgid "144p30"
-msgstr ""
-
-msgctxt "#30112"
-msgid "Quality may result in best match"
-msgstr ""
-
-msgctxt "#30113"
 msgid "Uploads"
 msgstr ""
 
-msgctxt "#30114"
-msgid "Confirm"
+msgctxt "#30025"
+msgid "Popular clips"
 msgstr ""
 
-msgctxt "#30115"
-msgid "Function cache has been reset"
+msgctxt "#30027"
+msgid "Nothing to show here."
 msgstr ""
 
-msgctxt "#30116"
-msgid "Function cache reset failed"
+msgctxt "#30028"
+msgid "Next page"
 msgstr ""
 
-msgctxt "#30117"
-msgid "Reset function cache?"
-msgstr ""
-
-msgctxt "#30118"
-msgid "Developer"
-msgstr ""
-
-msgctxt "#30120"
-msgid "Cache"
-msgstr ""
-
-msgctxt "#30121"
-msgid "Cache expire time (minutes)"
-msgstr ""
-
-msgctxt "#30122"
-msgid "Reset function cache"
-msgstr ""
-
-msgctxt "#30123"
-msgid "Items per page"
-msgstr ""
-
-msgctxt "#30124"
-msgid "Video Id/Url"
-msgstr ""
-
-msgctxt "#30125"
-msgid "Streams"
-msgstr ""
-
-msgctxt "#30126"
-msgid "Refresh"
-msgstr ""
-
-msgctxt "#30127"
-msgid "Login"
-msgstr ""
-
-msgctxt "#30128"
-msgid "OAuth token is required"
-msgstr ""
-
-msgctxt "#30129"
-msgid "Error"
-msgstr ""
-
-msgctxt "#30130"
-msgid "Go to %s"
-msgstr ""
-
-msgctxt "#30131"
-msgid "No results returned"
-msgstr ""
-
-msgctxt "#30132"
-msgid "OAuth token is required for access"
-msgstr ""
-
-msgctxt "#30133"
-msgid "Authorize"
-msgstr ""
-
-msgctxt "#30134"
-msgid "Get your OAuth token by logging in/signing up to Twitch.tv here:"
-msgstr ""
-
-msgctxt "#30135"
-msgid "Get OAuth token"
-msgstr ""
-
-msgctxt "#30136"
-msgid "Always ask"
-msgstr ""
-
-msgctxt "#30138"
-msgid "*** Do NOT share your OAuth token. ***"
-msgstr ""
-
-msgctxt "#30139"
-msgid "Toggle follow"
-msgstr ""
-
-msgctxt "#30140"
-msgid "Now following %s"
-msgstr ""
-
-msgctxt "#30141"
-msgid "Unfollowed %s"
-msgstr ""
-
-msgctxt "#30142"
-msgid "Redirect URI"
-msgstr ""
-
-msgctxt "#30143"
-msgid "Would you like to follow %s?"
-msgstr ""
-
-msgctxt "#30144"
-msgid "Are you sure you want to unfollow %s?"
-msgstr ""
-
-msgctxt "#30145"
-msgid "Toggle block user"
-msgstr ""
-
-msgctxt "#30146"
-msgid "Blocked %s"
-msgstr ""
-
-msgctxt "#30147"
-msgid "Unblocked %s"
-msgstr ""
-
-msgctxt "#30148"
-msgid "Would you like to block %s?"
-msgstr ""
-
-msgctxt "#30149"
-msgid "Are you sure you want to unblock %s?"
-msgstr ""
-
-msgctxt "#30150"
-msgid "Blacklist %s"
-msgstr ""
-
-msgctxt "#30151"
-msgid "Blacklisted %s"
-msgstr ""
-
-msgctxt "#30152"
-msgid "Lists"
-msgstr ""
-
-msgctxt "#30153"
-msgid "Blacklist"
-msgstr ""
-
-msgctxt "#30154"
-msgid "Remove a user"
-msgstr ""
-
-msgctxt "#30155"
-msgid "Remove a game"
-msgstr ""
-
-msgctxt "#30156"
-msgid "Remove all users"
-msgstr ""
-
-msgctxt "#30157"
-msgid "Remove all games"
-msgstr ""
-
-msgctxt "#30158"
-msgid "Remove %s from blacklist"
-msgstr ""
-
-msgctxt "#30159"
-msgid "Removed %s from blacklist"
-msgstr ""
-
-msgctxt "#30160"
-msgid "Cleared %s %s"
-msgstr ""
-
-msgctxt "#30161"
-msgid "Are you sure you want to clear %s %s?"
-msgstr ""
-
-msgctxt "#30162"
-msgid "Clear list"
-msgstr ""
-
-msgctxt "#30163"
-msgid "Set default quality"
-msgstr ""
-
-msgctxt "#30164"
-msgid "Default '%s' quality '%s' set for %s"
-msgstr ""
-
-msgctxt "#30165"
-msgid "Removed default '%s' quality for %s"
-msgstr ""
-
-msgctxt "#30166"
-msgid "Remove %s quality"
-msgstr ""
-
-msgctxt "#30167"
-msgid "Saved default qualities"
-msgstr ""
-
-msgctxt "#30168"
-msgid "Clear default quality"
-msgstr ""
-
-msgctxt "#30169"
-msgid "Choose Quality"
-msgstr ""
-
-msgctxt "#30170"
-msgid "Playlists"
-msgstr ""
-
-msgctxt "#30171"
-msgid "Collections"
-msgstr ""
-
-msgctxt "#30172"
-msgid "Browse"
-msgstr ""
-
-msgctxt "#30173"
-msgid "Xbox One"
-msgstr ""
-
-msgctxt "#30174"
-msgid "Playstation 4"
-msgstr ""
-
-msgctxt "#30175"
-msgid "Videos"
-msgstr ""
-
-msgctxt "#30176"
-msgid "Clips"
-msgstr ""
-
-msgctxt "#30177"
-msgid "Invalid OAuth token"
-msgstr ""
-
-msgctxt "#30178"
-msgid "Missing required scopes: %s"
-msgstr ""
-
-msgctxt "#30179"
-msgid "Client id mismatch"
-msgstr ""
-
-msgctxt "#30180"
-msgid "Go to '%s' - '%s' - '%s' to generate a new token"
-msgstr ""
-
-msgctxt "#30181"
-msgid "Are you sure you want to blacklist %s?"
-msgstr ""
-
-msgctxt "#30184"
-msgid "Change sort by"
-msgstr ""
-
-msgctxt "#30185"
-msgid "Change sort direction"
-msgstr ""
-
-msgctxt "#30186"
-msgid "Change period"
-msgstr ""
-
-msgctxt "#30187"
-msgid "Popular"
-msgstr ""
-
-msgctxt "#30188"
-msgid "Views"
-msgstr ""
-
-msgctxt "#30189"
-msgid "Add a language"
-msgstr ""
-
-msgctxt "#30190"
-msgid "Remove a language"
-msgstr ""
-
-msgctxt "#30191"
-msgid "Remove a saved stream quality"
-msgstr ""
-
-msgctxt "#30192"
-msgid "Remove a saved video quality"
-msgstr ""
-
-msgctxt "#30193"
-msgid "Remove a saved clip quality"
-msgstr ""
-
-msgctxt "#30194"
-msgid "Remove all saved stream qualities"
-msgstr ""
-
-msgctxt "#30195"
-msgid "Remove all saved video qualities"
-msgstr ""
-
-msgctxt "#30196"
-msgid "Remove all saved clip qualities"
-msgstr ""
-
-msgctxt "#30197"
-msgid "Requires confirmation"
-msgstr ""
-
-msgctxt "#30198"
-msgid "Requires subscription to %s"
-msgstr ""
-
-msgctxt "#30199"
-msgid "Connection failed"
-msgstr ""
-
-msgctxt "#30200"
-msgid "No %s found"
-msgstr ""
-
-msgctxt "#30201"
-msgid "Bandwidth"
-msgstr ""
-
-msgctxt "#30202"
-msgid "Currently Live"
-msgstr ""
-
-msgctxt "#30203"
-msgid "Went Live"
-msgstr ""
-
-msgctxt "#30204"
-msgid "Live notifications"
-msgstr ""
-
-msgctxt "#30205"
-msgid "Audible"
-msgstr ""
-
-msgctxt "#30206"
-msgid "Playback failed"
-msgstr ""
-
-msgctxt "#30207"
-msgid "Retrying in %d seconds"
-msgstr ""
-
-msgctxt "#30208"
-msgid "Attempting to reconnect to %s"
-msgstr ""
-
-msgctxt "#30209"
-msgid "Attempt #%d"
-msgstr ""
-
-msgctxt "#30210"
-msgid "Attempt reconnection to live streams"
-msgstr ""
-
-msgctxt "#30211"
-msgid "Enabled"
-msgstr ""
-
-msgctxt "#30212"
-msgid "Failed to connect to Twitch API"
-msgstr ""
-
-msgctxt "#30213"
-msgid "Followers"
-msgstr ""
-
-msgctxt "#30214"
-msgid "Items"
-msgstr ""
-
-msgctxt "#30215"
-msgid "Duration"
-msgstr ""
-
-msgctxt "#30216"
-msgid "Curated"
-msgstr ""
-
-msgctxt "#30217"
-msgid "Press OK to resolve"
-msgstr ""
-
-msgctxt "#30218"
-msgid "Supported video ids: a123435, c123435, v123435, videos123435[CR]Example urls:[CR]https://twitch.tv/gamesdonequick...[CR].../v/113336135[CR].../v/113336135?t=1h52m35s"
-msgstr ""
-
-msgctxt "#30219"
-msgid "Main Menu"
-msgstr ""
-
-msgctxt "#30220"
-msgid "Failed to get url, try again shortly."
-msgstr ""
-
-msgctxt "#30221"
-msgid "Unknown"
-msgstr ""
-
-msgctxt "#30222"
-msgid "Rerun highlight color"
-msgstr ""
-
-msgctxt "#30223"
-msgid "Use inputstream.adaptive"
-msgstr ""
-
-msgctxt "#30224"
-msgid "Configure inputstream.adaptive"
-msgstr ""
-
-msgctxt "#30225"
-msgid "inputstream.adaptive is enabled in the Twitch settings, however inputstream.adaptive appears to be disabled. Would you like to enable inputstream.adaptive now?"
-msgstr ""
-
-msgctxt "#30226"
-msgid "The installed inputstream.adaptive add-on does not meet the version requirement(%s), and has been disabled in the Twitch add-on settings."
-msgstr ""
-
-msgctxt "#30227"
-msgid "Revoke Token"
-msgstr ""
-
-msgctxt "#30228"
-msgid "Are you sure you want to revoke your OAuth token?"
-msgstr ""
-
-msgctxt "#30229"
-msgid "OAuth token has been revoked"
-msgstr ""
-
-msgctxt "#30230"
-msgid "OAuth token has been updated"
-msgstr ""
-
-msgctxt "#30231"
-msgid "%s started streaming %s"
-msgstr ""
-
-msgctxt "#30232"
-msgid "Notify at start"
-msgstr ""
-
-msgctxt "#30233"
-msgid "Group notifications at start"
-msgstr ""
-
-msgctxt "#30234"
-msgid "Reset cache on Refresh"
-msgstr ""
-
-msgctxt "#30235"
+msgctxt "#30029"
 msgid "New search"
 msgstr ""
 
-msgctxt "#30236"
-msgid "Search history size"
-msgstr ""
-
-msgctxt "#30237"
-msgid "Clear search history?"
-msgstr ""
-
-msgctxt "#30238"
-msgid "Remove %s from search history?"
-msgstr ""
-
-msgctxt "#30239"
-msgid "Remove %s"
-msgstr ""
-
-msgctxt "#30240"
+msgctxt "#30030"
 msgid "Clear search history"
 msgstr ""
 
-msgctxt "#30241"
-msgid "Search history cleared"
+msgctxt "#30031"
+msgid "Recent searches"
 msgstr ""
 
-msgctxt "#30242"
-msgid "Removed %s from search history"
+msgctxt "#30032"
+msgid "Remove from search history"
 msgstr ""
 
-msgctxt "#30243"
-msgid "Maintenance"
+msgctxt "#30033"
+msgid "Remove all your recent searches?"
 msgstr ""
 
-msgctxt "#30244"
-msgid "Search History"
+msgctxt "#30034"
+msgid "Search for channels, live streams and categories."
 msgstr ""
 
-msgctxt "#30245"
-msgid "Delete streams search history"
+msgctxt "#30035"
+msgid "Search for \"%s\" again."
 msgstr ""
 
-msgctxt "#30246"
-msgid "Delete channels search history"
+msgctxt "#30036"
+msgid "Loading…"
 msgstr ""
 
-msgctxt "#30247"
-msgid "Delete games search history"
+msgctxt "#30037"
+msgid "Go to channel"
 msgstr ""
 
-msgctxt "#30248"
-msgid "Delete video id/url search history"
+msgctxt "#30038"
+msgid "Go to category"
 msgstr ""
 
-msgctxt "#30249"
-msgid "Other"
+msgctxt "#30039"
+msgid "LIVE"
 msgstr ""
 
-msgctxt "#30250"
-msgid "Delete storage.json"
+msgctxt "#30040"
+msgid "%s viewers"
 msgstr ""
 
-msgctxt "#30251"
-msgid "Are you sure you want to delete %s?"
+msgctxt "#30041"
+msgid "%s views"
 msgstr ""
 
-msgctxt "#30252"
-msgid "Deleting %s succeeded"
+msgctxt "#30042"
+msgid "%s followers"
 msgstr ""
 
-msgctxt "#30253"
-msgid "Deleting %s failed"
+msgctxt "#30043"
+msgid "Playing %s"
 msgstr ""
 
-msgctxt "#30254"
-msgid "Adaptive"
+msgctxt "#30044"
+msgid "Live for %s"
 msgstr ""
 
-msgctxt "#30255"
-msgid "Thumbnail size"
+msgctxt "#30045"
+msgid "Past broadcast"
 msgstr ""
 
-msgctxt "#30256"
-msgid "Large"
+msgctxt "#30046"
+msgid "Highlight"
 msgstr ""
 
-msgctxt "#30257"
-msgid "Medium"
+msgctxt "#30047"
+msgid "Upload"
 msgstr ""
 
-msgctxt "#30258"
-msgid "Small"
+msgctxt "#30048"
+msgid "Clip"
 msgstr ""
 
-msgctxt "#30259"
-msgid "Live preview refresh interval (minutes)"
+msgctxt "#30049"
+msgid "just now"
 msgstr ""
 
-msgctxt "#30260"
-msgid "Limit to 30 fps"
+msgctxt "#30050"
+msgid "%d minutes ago"
 msgstr ""
 
-msgctxt "#30261"
-msgid "Private API Credentials"
+msgctxt "#30051"
+msgid "1 hour ago"
 msgstr ""
 
-msgctxt "#30262"
-msgid "Change languages"
+msgctxt "#30052"
+msgid "%d hours ago"
 msgstr ""
 
-msgctxt "#30263"
-msgid "Frame rate limit"
+msgctxt "#30053"
+msgid "yesterday"
 msgstr ""
 
-msgctxt "#30264"
-msgid "Follow"
+msgctxt "#30054"
+msgid "%d days ago"
 msgstr ""
 
-msgctxt "#30265"
-msgid "Unfollow"
+msgctxt "#30055"
+msgid "1 month ago"
 msgstr ""
 
-msgctxt "#30266"
-msgid "Add to queue"
+msgctxt "#30056"
+msgid "%d months ago"
 msgstr ""
 
-msgctxt "#30267"
-msgid "An OAuth token is required for access, go to '%s' - '%s' - '%s' to generate one"
+msgctxt "#30057"
+msgid "1 year ago"
 msgstr ""
 
-msgctxt "#30268"
-msgid "Private OAuth authentication error"
+msgctxt "#30058"
+msgid "%d years ago"
 msgstr ""
 
-msgctxt "#30269"
-msgid "Private OAuth credentials are incorrect, go to '%s' - '%s' - '%s' to correct the issue"
+msgctxt "#30060"
+msgid "Sign in to Twitch"
 msgstr ""
 
-msgctxt "#30270"
-msgid "Subscriber and Turbo Benefits"
+msgctxt "#30061"
+msgid "On your phone or computer, go to [B]%s[/B] and enter this code:[CR][CR][B]%s[/B][CR][CR]Or scan the QR code."
 msgstr ""
 
-msgctxt "#30271"
-msgid "For information on how to obtain this token, visit"
+msgctxt "#30062"
+msgid "Signed in as %s"
 msgstr ""
 
-msgctxt "#30272"
-msgid "https://twitchaddon.page.link/benefits"
+msgctxt "#30063"
+msgid "Sign-in failed: %s"
 msgstr ""
 
-msgctxt "#30273"
-msgid "Use custom OAuth credentials"
+msgctxt "#30064"
+msgid "The sign-in code expired. Try again."
 msgstr ""
 
-msgctxt "#30274"
-msgid "For ad-free viewing use the same token as above"
+msgctxt "#30065"
+msgid "Sign out of %s?"
 msgstr ""
 
-msgctxt "#30275"
-msgid "Use Custom OAuth"
+msgctxt "#30066"
+msgid "Add an account"
 msgstr ""
 
-msgctxt "#30276"
-msgid "Custom OAuth Client-ID"
+msgctxt "#30067"
+msgid "Signed out"
 msgstr ""
 
-msgctxt "#30277"
-msgid "Custom OAuth Token"
+msgctxt "#30070"
+msgid "Twitch can't be reached. Try again later."
 msgstr ""
 
-msgctxt "#30278"
-msgid "Use Twitch Website Token for HEVC"
+msgctxt "#30071"
+msgid "This channel is offline."
 msgstr ""
 
-msgctxt "#30279"
-msgid "Twitch Website Token (for HEVC streams)"
+msgctxt "#30072"
+msgid "This can't be played: %s"
 msgstr ""
 
-msgctxt "#30280"
-msgid "OAuth Authentication"
+msgctxt "#30073"
+msgid "Your sign-in has expired. Sign in again."
 msgstr ""
 
-msgctxt "#30281"
-msgid "Client ID"
+msgctxt "#30090"
+msgid "Follow %s"
 msgstr ""
 
-msgctxt "#30282"
-msgid "Website Token (HEVC/Ad-free)"
+msgctxt "#30091"
+msgid "Unfollow %s"
 msgstr ""
 
-msgctxt "#30283"
-msgid "Low Latency Mode"
+msgctxt "#30092"
+msgid "Following %s"
 msgstr ""
 
-msgctxt "#30284"
-msgid "Watch History Size"
+msgctxt "#30093"
+msgid "Unfollowed %s"
 msgstr ""
 
-msgctxt "#30285"
-msgid "Watch History"
+msgctxt "#30094"
+msgid "Follow or unfollow"
 msgstr ""
 
-msgctxt "#30286"
-msgid "Recently watched streams and videos"
+msgctxt "#30095"
+msgid "Follow %s?"
 msgstr ""
 
-msgctxt "#30287"
-msgid "No watch history"
+msgctxt "#30096"
+msgid "Unfollow %s?"
 msgstr ""
 
-msgctxt "#30288"
-msgid "Remove from history"
+msgctxt "#30097"
+msgid "Subscribe"
 msgstr ""
 
-msgctxt "#30289"
-msgid "Clear watch history"
+msgctxt "#30098"
+msgid "Subscribe to %s"
 msgstr ""
 
-msgctxt "#30290"
-msgid "Are you sure you want to clear all watch history?"
+msgctxt "#30099"
+msgid "Scan the QR code with your phone to subscribe to %s, or go to [B]%s[/B]."
 msgstr ""
 
-msgctxt "#30291"
-msgid "Watch history cleared"
+msgctxt "#30100"
+msgid "Play from beginning"
 msgstr ""
 
-msgctxt "#30292"
-msgid "Removed from history"
+msgctxt "#30102"
+msgid "This broadcast isn't being recorded, so it can't be played from the beginning."
 msgstr ""
 
-msgctxt "#30293"
-msgid "Not authorized. Please check your login."
+msgctxt "#30103"
+msgid "Schedule"
 msgstr ""
 
-msgctxt "#30294"
-msgid "Access denied. You may need to subscribe."
+msgctxt "#30106"
+msgid "Today"
 msgstr ""
 
-msgctxt "#30295"
-msgid "Content not found. It may have been deleted."
+msgctxt "#30107"
+msgid "Tomorrow"
 msgstr ""
 
-msgctxt "#30296"
-msgid "Too many requests. Please wait a moment."
+msgctxt "#30110"
+msgid "Player for live streams"
 msgstr ""
 
-msgctxt "#30297"
-msgid "Twitch server error. Please try again later."
+msgctxt "#30111"
+msgid "InputStream Adaptive"
 msgstr ""
 
-msgctxt "#30298"
-msgid "Connection timed out. Please try again."
+msgctxt "#30112"
+msgid "InputStream FFmpeg Direct"
 msgstr ""
 
-msgctxt "#30299"
-msgid "This VOD is for subscribers only."
+msgctxt "#30113"
+msgid "Adaptive adjusts quality to the connection. FFmpeg Direct suits some devices and can pause live."
 msgstr ""
 
-msgctxt "#30300"
-msgid "Your token has expired. Please re-authenticate."
+msgctxt "#30114"
+msgid "InputStream FFmpeg Direct is installed but turned off. Turn it on? If not, InputStream Adaptive plays this."
 msgstr ""
 
-msgctxt "#30301"
-msgid "This stream is currently offline."
+msgctxt "#30115"
+msgid "%s's stream has ended."
 msgstr ""
 
-msgctxt "#30302"
-msgid "Selected quality is not available."
+msgctxt "#30120"
+msgid "Play (choose quality)"
 msgstr ""
 
-msgctxt "#30303"
-msgid "Please check your internet connection."
+msgctxt "#30121"
+msgid "Choose quality"
 msgstr ""
 
-msgctxt "#30304"
-msgid "An unexpected error occurred."
+msgctxt "#30122"
+msgid "source"
 msgstr ""
 
-msgctxt "#30305"
-msgid "An unknown error occurred."
+msgctxt "#30130"
+msgid "Lists"
 msgstr ""
-msgctxt "#30310"
-msgid "Device Authentication"
+
+msgctxt "#30131"
+msgid "Language"
+msgstr ""
+
+msgctxt "#30132"
+msgid "Top live channels, and a category's live channels, clips and videos, in this language only. Following, channel pages and search show every language."
+msgstr ""
+
+msgctxt "#30133"
+msgid "All languages"
+msgstr ""
+
+msgctxt "#30140"
+msgid "English"
+msgstr ""
+
+msgctxt "#30141"
+msgid "Arabic"
+msgstr ""
+
+msgctxt "#30142"
+msgid "Bulgarian"
+msgstr ""
+
+msgctxt "#30143"
+msgid "Catalan"
+msgstr ""
+
+msgctxt "#30144"
+msgid "Chinese"
+msgstr ""
+
+msgctxt "#30145"
+msgid "Czech"
+msgstr ""
+
+msgctxt "#30146"
+msgid "Danish"
+msgstr ""
+
+msgctxt "#30147"
+msgid "Dutch"
+msgstr ""
+
+msgctxt "#30148"
+msgid "Finnish"
+msgstr ""
+
+msgctxt "#30149"
+msgid "French"
+msgstr ""
+
+msgctxt "#30150"
+msgid "German"
+msgstr ""
+
+msgctxt "#30151"
+msgid "Greek"
+msgstr ""
+
+msgctxt "#30152"
+msgid "Hindi"
+msgstr ""
+
+msgctxt "#30153"
+msgid "Hungarian"
+msgstr ""
+
+msgctxt "#30154"
+msgid "Indonesian"
+msgstr ""
+
+msgctxt "#30155"
+msgid "Italian"
+msgstr ""
+
+msgctxt "#30156"
+msgid "Japanese"
+msgstr ""
+
+msgctxt "#30157"
+msgid "Korean"
+msgstr ""
+
+msgctxt "#30158"
+msgid "Malay"
+msgstr ""
+
+msgctxt "#30159"
+msgid "Norwegian"
+msgstr ""
+
+msgctxt "#30160"
+msgid "Polish"
+msgstr ""
+
+msgctxt "#30161"
+msgid "Portuguese"
+msgstr ""
+
+msgctxt "#30162"
+msgid "Romanian"
+msgstr ""
+
+msgctxt "#30163"
+msgid "Russian"
+msgstr ""
+
+msgctxt "#30164"
+msgid "Slovak"
+msgstr ""
+
+msgctxt "#30165"
+msgid "Spanish"
+msgstr ""
+
+msgctxt "#30166"
+msgid "Swedish"
+msgstr ""
+
+msgctxt "#30167"
+msgid "Tagalog"
+msgstr ""
+
+msgctxt "#30168"
+msgid "Thai"
+msgstr ""
+
+msgctxt "#30169"
+msgid "Turkish"
+msgstr ""
+
+msgctxt "#30170"
+msgid "Ukrainian"
+msgstr ""
+
+msgctxt "#30171"
+msgid "Vietnamese"
+msgstr ""
+
+msgctxt "#30172"
+msgid "American Sign Language"
+msgstr ""
+
+msgctxt "#30180"
+msgid "Live notifications"
 msgstr ""
 
-msgctxt "#30311"
-msgid "Go to: %s[CR][CR]Enter code: [B]%s[/B]"
+msgctxt "#30181"
+msgid "Notify when channels you follow go live"
 msgstr ""
 
-msgctxt "#30312"
-msgid "Waiting for authorization..."
+msgctxt "#30182"
+msgid "With sound"
 msgstr ""
 
-msgctxt "#30313"
-msgid "Authentication successful!"
+msgctxt "#30183"
+msgid "Started streaming %s"
 msgstr ""
 
-msgctxt "#30314"
-msgid "Connect with Twitch"
+msgctxt "#30184"
+msgid "Is live now"
 msgstr ""
 
-msgctxt "#30315"
-msgid "Disconnect from Twitch"
+msgctxt "#30185"
+msgid "Also for channels already live when Kodi starts"
 msgstr ""
 
-msgctxt "#30316"
-msgid "Token refreshed automatically"
+msgctxt "#30186"
+msgid "Combine those into a few notifications"
 msgstr ""
 
-msgctxt "#30317"
-msgid "Token refresh failed - please re-authenticate"
+msgctxt "#30187"
+msgid "Checked every 5 minutes while signed in. When off, only channels that go live later are notified."
 msgstr ""
 
-msgctxt "#30318"
-msgid "Are you sure you want to disconnect your Twitch account?"
+msgctxt "#30080"
+msgid "General"
 msgstr ""
 
-msgctxt "#30319"
-msgid "Account disconnected"
+msgctxt "#30081"
+msgid "Playback"
 msgstr ""
 
-msgctxt "#30320"
-msgid "Use Device Authentication (recommended)"
+msgctxt "#30082"
+msgid "Video codecs"
 msgstr ""
 
-msgctxt "#30321"
-msgid "Please enter your Twitch Application Client ID in the settings first. You can create one at dev.twitch.tv/console"
+msgctxt "#30083"
+msgid "H.264 only"
 msgstr ""
 
-msgctxt "#30322"
-msgid "Notifications"
+msgctxt "#30084"
+msgid "H.265 and H.264"
 msgstr ""
 
-msgctxt "#30323"
-msgid "Live Notifications"
+msgctxt "#30085"
+msgid "AV1, H.265 and H.264"
 msgstr ""
 
-msgctxt "#30324"
-msgid "Proxy"
+msgctxt "#30086"
+msgid "Choose the quality each time"
 msgstr ""
 
-msgctxt "#30325"
-msgid "Enable Proxy"
+msgctxt "#30087"
+msgid "Automatic uses H.265 once Kodi has played a hardware-decoded H.265 video in this session. Otherwise it uses H.264. Choose a manual override only if your device can decode it."
 msgstr ""
 
-msgctxt "#30326"
-msgid "Proxy Host"
+msgctxt "#30188"
+msgid "Restore muted sound in past broadcasts"
 msgstr ""
 
-msgctxt "#30327"
-msgid "Proxy Port"
+msgctxt "#30189"
+msgid "Plays muted parts of past broadcasts with their sound, while Twitch still has the originals."
 msgstr ""
 
-msgctxt "#30328"
-msgid "Proxy Username"
+msgctxt "#30190"
+msgid "Twitch was updated. To use your account, choose Sign in and follow the code at twitch.tv/activate."
 msgstr ""
 
-msgctxt "#30329"
-msgid "Proxy Password"
+msgctxt "#30191"
+msgid "Could not sign out. Please try again."
 msgstr ""
 
-msgctxt "#30330"
-msgid "Client Secret"
+msgctxt "#30192"
+msgid "Refresh"
 msgstr ""
 
-msgctxt "#30331"
-msgid "Your Twitch Application Client Secret. Required for automatic token refresh. Find it at dev.twitch.tv/console under your app settings."
+msgctxt "#30193"
+msgid "Automatic (H.264 fallback)"
 msgstr ""
 
-msgctxt "#30332"
-msgid "Automatic (best playable)"
+msgctxt "#30236"
+msgid "Search history size (0 disables it)"
 msgstr ""
 
 msgctxt "#30333"
@@ -1234,7 +627,11 @@ msgid "Website (twitch.tv, fuzzy)"
 msgstr ""
 
 msgctxt "#30335"
-msgid "Helix API"
+msgid "Helix API (sign-in required)"
+msgstr ""
+
+msgctxt "#30222"
+msgid "Rerun highlight color"
 msgstr ""
 
 msgctxt "#30336"
@@ -1247,4 +644,56 @@ msgstr ""
 
 msgctxt "#30338"
 msgid "Removes every saved quality preference for this content type after confirmation."
+msgstr ""
+
+msgctxt "#30360"
+msgid "Saved quality %s for %s"
+msgstr ""
+
+msgctxt "#30361"
+msgid "Save default quality"
+msgstr ""
+
+msgctxt "#30362"
+msgid "Remove a saved quality"
+msgstr ""
+
+msgctxt "#30363"
+msgid "Removed saved quality for %s"
+msgstr ""
+
+msgctxt "#30364"
+msgid "Adaptive"
+msgstr ""
+
+msgctxt "#30365"
+msgid "Saved default qualities"
+msgstr ""
+
+msgctxt "#30366"
+msgid "Removed all saved qualities for this content type"
+msgstr ""
+
+msgctxt "#30367"
+msgid "Remove a saved stream quality"
+msgstr ""
+
+msgctxt "#30368"
+msgid "Remove a saved video quality"
+msgstr ""
+
+msgctxt "#30369"
+msgid "Remove a saved clip quality"
+msgstr ""
+
+msgctxt "#30370"
+msgid "Remove all saved stream qualities"
+msgstr ""
+
+msgctxt "#30371"
+msgid "Remove all saved video qualities"
+msgstr ""
+
+msgctxt "#30372"
+msgid "Remove all saved clip qualities"
 msgstr ""
